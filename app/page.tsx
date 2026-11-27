@@ -412,7 +412,7 @@ export default function HomePage() {
     state
   ]);
 
-  const stackPreview = mergeProfileStacks(profileStacks);
+  const stackPreview = useMemo(() => mergeProfileStacks(profileStacks), [profileStacks]);
   const englishView = todaySectionViews.find(({ section }) => section.key === "english");
   const englishGuideSection = routineReferenceSections.find((section) => section.key === "english-guide");
   const englishGuideTotal = englishGuideSection?.referenceGroups?.reduce((sum, group) => sum + group.items.length, 0) ?? 0;
@@ -441,7 +441,14 @@ export default function HomePage() {
       weekly: getProgressReportDates("weekly").map(buildProgressPoint),
       monthly: getProgressReportDates("monthly").map(buildProgressPoint)
     }),
-    [calendarProgressDays, routinePrefs, state]
+    [
+      calendarProgressDays,
+      routinePrefs.customItems,
+      routinePrefs.hiddenItems,
+      routinePrefs.iconOverrides,
+      routinePrefs.labelOverrides,
+      state
+    ]
   );
   const dayModeLabel = isTodayProgressDay ? "Rotina de programação" : todayHoliday ? "Feriado em SP" : "Fluxo opcional";
   const routineNotificationSections = useMemo<RoutineNotificationSection[]>(() => {

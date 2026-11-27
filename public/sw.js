@@ -34,6 +34,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Next.js static asset URLs include content hashes and can be reused safely.
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response.ok) {
+          await cache.put(request, response.clone());
+          await trimCache(cache);
+        }
+        return response;
+      })
+    );
+    return;
+  }
+
   const networkRequest = fetch(request).then((response) => ({ response, copy: response.clone() }));
 
   event.respondWith(
