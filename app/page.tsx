@@ -112,7 +112,7 @@ export default function HomePage() {
   const [syncMessage, setSyncMessage] = useState("");
   const [state, setState] = useState<RoutineState>({});
   const [openSections, setOpenSections] = useState(() => new Set(
-    [...routineSections, ...routineReferenceSections].map((item) => item.key)
+    trackedRoutineSections.map((item) => item.key)
   ));
   const [calendar, setCalendar] = useState<CalendarResponse | null>(null);
   const [calendarProgressDays, setCalendarProgressDays] = useState<CalendarProgressDays>({});

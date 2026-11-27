@@ -750,3 +750,36 @@ body::before {
     border-radius: 16px;
   }
 }
+
+/* Keep scrolling and checklist interactions inexpensive to paint. */
+body {
+  background-attachment: scroll;
+}
+
+.topbar {
+  background: #090e19;
+  backdrop-filter: none;
+}
+
+.sidebar {
+  background: linear-gradient(180deg, #0b111d, #080d17);
+  backdrop-filter: none;
+}
+
+.dayMode {
+  backdrop-filter: none;
+}
+
+.stackPicker > button.active .stackProgressIcon,
+.stackPickerProgress i,
+.stackTopicBar i {
+  animation: none;
+}
+
+.routineCard .checklistShell {
+  transition: none;
+}
+
+.routineCard .checklist {
+  transition: none;
+}
