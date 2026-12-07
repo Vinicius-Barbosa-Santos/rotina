@@ -1,15 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, SlidersHorizontal, TrendingUp, Wallet } from "lucide-react";
 import type { BankInvestment } from "@/lib/bank-types";
 import { money } from "@/lib/finance";
 import { investmentTotals } from "@/lib/bank-values";
 import { portfolioReturn } from "@/lib/portfolio-return";
+import { readStorageJson } from "@/lib/storage";
 
 export default function InvestmentBoxes({ investments, visible, selic, cdiDaily }: {
   investments: BankInvestment[]; visible: boolean; selic: number; cdiDaily: number | null;
 }) {
   const [taxRate, setTaxRate] = useState(22.5);
+  useEffect(() => {
+    const stored = readStorageJson<number>("rotina_income_ir_v1", 22.5);
+    if ([22.5, 20, 17.5, 15].includes(stored)) setTaxRate(stored);
+  }, []);
   const groups = new Map<string, BankInvestment[]>();
   for (const item of investments) {
     if (item.currency !== "BRL" || item.status === "TOTAL_WITHDRAWAL" || (item.grossBalance ?? item.balance) === 0) continue;
@@ -18,35 +24,57 @@ export default function InvestmentBoxes({ investments, visible, selic, cdiDaily 
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   if (!groups.size) return null;
-  const display = (amount: number | null) => !visible ? "••••••" : amount === null ? "Não informado" : money.format(amount);
-  return <section className="investmentBoxes" aria-label="Saldos e taxas dos investimentos">
-    <div className="financeHeading"><div><h3>Seus investimentos no Nubank</h3>
-      <p className="financeHint">Saldo líquido é o total informado pelo banco após descontos, não o rendimento mensal nem garantia de disponibilidade para saque.</p>
-      <label>IR usado na simulação líquida<select value={taxRate} onChange={(event) => setTaxRate(Number(event.target.value))}>{[22.5, 20, 17.5, 15].map((value) => <option key={value} value={value}>{value.toLocaleString("pt-BR")}%</option>)}</select></label>
-      <p className="financeHint">Alíquota hipotética, inicialmente 22,5%. Não foi identificada a idade de cada aplicação. A simulação exclui IOF e taxas; aplicações recentes ou outros produtos podem ter tributação diferente.</p>
-      <p className="financeHint">Posições agrupadas pela taxa contratada informada pelo banco. O agrupamento não identifica necessariamente o nome de cada caixinha.</p></div></div>
-    <div className="investmentBoxGrid">{[...groups].map(([key, items]) => {
-      const first = items[0];
-      const totals = investmentTotals(items);
-      const result = portfolioReturn(items, selic, cdiDaily);
-      const cdiGroup = first.rateType === "CDI" && typeof first.rate === "number" && Number.isFinite(first.rate);
-      const title = cdiGroup ? `${first.rate!.toLocaleString("pt-BR")}% do CDI${first.fixedAnnualRate ? ` + ${first.fixedAnnualRate.toLocaleString("pt-BR")}% a.a.` : ""}` : first.name;
-      const monthly = result.annualRate !== null && totals.gross !== null ? totals.gross * Math.expm1(Math.log1p(result.annualRate / 100) / 12) : null;
-      return <article className="financePanel investmentBox" key={key}>
-        <h4>{title}</h4>
-        <span className="financeHint">{totals.basis === "bruto" ? "Saldo bruto" : "Saldo líquido"}</span>
-        <strong className="investmentBoxBalance">{display(totals.displayed)}</strong>
-        <p className="financeHint">Saldo líquido informado · {display(totals.net)}</p>
-        <p className="financeHint">Taxa anual estimada · {visible ? result.annualRate === null ? "Indisponível" : `${result.annualRate.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%` : "••••••"}</p>
-        <p className="financeHint">Rendimento bruto estimado em um mês · {display(monthly)}</p>
-        <p className="financeHint">Rendimento líquido mensal simulado · {display(monthly === null ? null : monthly * (1 - taxRate / 100))}</p>
-        <p className="financeHint">IR simulado sobre o rendimento · {display(monthly === null ? null : monthly * taxRate / 100)}</p>
-        {!cdiGroup && <p className="financeHint">{result.details[0]?.label ?? "Taxa não informada"}</p>}
-        <details><summary>{items.length} {items.length === 1 ? "posição recebida" : "posições recebidas"}</summary>
-          <ul>{items.map((item) => <li key={item.id}>{item.name} · {display(item.grossBalance ?? item.balance)}</li>)}</ul>
-        </details>
-      </article>;
-    })}</div>
-    <p className="financeHint">Rendimentos estimados com as taxas de referência atuais, sem novos aportes. A simulação líquida desconta apenas o IR selecionado, sem IOF ou taxas. Não representam rendimentos já creditados. Condições promocionais, limites e vencimentos podem alterar o resultado.</p>
+  const display = (amount: number | null) => !visible ? "••••••" : amount === null ? "Indisponível" : money.format(amount);
+  const boxes = [...groups].map(([key, items]) => {
+    const first = items[0];
+    const totals = investmentTotals(items);
+    const result = portfolioReturn(items, selic, cdiDaily);
+    const cdiGroup = first.rateType === "CDI" && typeof first.rate === "number" && Number.isFinite(first.rate);
+    const title = cdiGroup ? `${first.rate!.toLocaleString("pt-BR")}% do CDI${first.fixedAnnualRate ? ` + ${first.fixedAnnualRate.toLocaleString("pt-BR")}% a.a.` : ""}` : first.name;
+    const gross = result.annualRate !== null && totals.gross !== null ? totals.gross * Math.expm1(Math.log1p(result.annualRate / 100) / 12) : null;
+    return { key, items, totals, result, title, gross, net: gross === null ? null : gross * (1 - taxRate / 100) };
+  });
+  const complete = boxes.every((box) => box.net !== null);
+  const netTotal = complete ? boxes.reduce((sum, box) => sum + Math.round(box.net! * 100), 0) / 100 : null;
+  return <section className="investmentBoxes monthlyIncome" aria-label="Rendimento mensal estimado dos investimentos">
+    <header className="incomeHeading">
+      <div><p className="eyebrow">SEUS INVESTIMENTOS NO NUBANK</p><h3>Quanto rende por mês</h3>
+        <p>Uma estimativa com seus saldos e as taxas atuais, sem novos aportes.</p></div>
+      <span className="incomeBadge"><TrendingUp size={14} aria-hidden /> Simulação mensal</span>
+    </header>
+    <div className="incomeTotal">
+      <div className="incomeTotalIcon"><Wallet size={24} aria-hidden /></div>
+      <div><span>Líquido mensal estimado · total</span><strong>{display(netTotal)}<small>/ mês</small></strong>
+        <p>{complete ? `Após IR hipotético de ${taxRate.toLocaleString("pt-BR")}%` : "Faltam saldos ou taxas para calcular o total completo"}</p></div>
+      <ArrowUpRight className="incomeTotalArrow" size={30} aria-hidden />
+    </div>
+    <div className="investmentBoxGrid">{boxes.map((box) => <article className="investmentBox incomeCard" key={box.key}>
+      <div className="incomeCardHeading"><h4>{box.title}</h4><span>{box.items.length} {box.items.length === 1 ? "aplicação" : "aplicações"}</span></div>
+      <span className="incomeMetricLabel">Líquido mensal estimado</span>
+      <strong className="incomeMonthlyValue">{display(box.net)}<small>/ mês</small></strong>
+      <dl className="incomeBreakdown">
+        <div><dt>Rendimento bruto</dt><dd>{display(box.gross)}</dd></div>
+        <div><dt>IR simulado · {taxRate.toLocaleString("pt-BR")}%</dt><dd>{display(box.gross === null ? null : box.gross * taxRate / 100)}</dd></div>
+      </dl>
+      <details className="incomePositions"><summary>Ver saldo e aplicações</summary>
+        <dl className="incomeBreakdown">
+          <div><dt>Saldo bruto informado</dt><dd>{display(box.totals.gross)}</dd></div>
+          <div><dt>Saldo líquido informado</dt><dd>{display(box.totals.net)}</dd></div>
+          <div><dt>Taxa anual estimada</dt><dd>{visible ? box.result.annualRate === null ? "Indisponível" : `${box.result.annualRate.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%` : "••••••"}</dd></div>
+        </dl>
+        <ul>{box.items.map((item) => <li key={item.id}>{item.name} · {display(item.grossBalance ?? item.balance)}</li>)}</ul>
+        <p>Posições agrupadas pela taxa informada; o nome da caixinha pode não ser fornecido pelo banco.</p>
+      </details>
+    </article>)}</div>
+    <details className="incomeSettings">
+      <summary><SlidersHorizontal size={15} aria-hidden /> Ajustar imposto e entender o cálculo <span>IR {taxRate.toLocaleString("pt-BR")}%</span></summary>
+      <div className="incomeSettingsContent"><label>IR hipotético sobre o rendimento<select value={taxRate} onChange={(event) => {
+        const next = Number(event.target.value); setTaxRate(next);
+        try { localStorage.setItem("rotina_income_ir_v1", JSON.stringify(next)); } catch { /* Optional preference. */ }
+      }}>{[22.5, 20, 17.5, 15].map((value) => <option key={value} value={value}>{value.toLocaleString("pt-BR")}%</option>)}</select></label>
+      <p>A idade de cada aplicação não foi identificada. A alíquota selecionada é uma hipótese, sem IOF ou taxas. O mês representa 1/12 da taxa anual efetiva, não um calendário específico de dias úteis. Condições promocionais, limites e vencimentos podem alterar o resultado.</p>
+      <p>O saldo líquido é o total informado pelo banco após descontos, não o rendimento mensal nem garantia de disponibilidade para saque.</p></div>
+    </details>
+    <p className="incomeDisclaimer">Estimativa, não pagamento mensal garantido. Os rendimentos podem permanecer investidos e não representam valores já creditados.</p>
   </section>;
 }
