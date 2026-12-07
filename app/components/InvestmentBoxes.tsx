@@ -31,11 +31,16 @@ export default function InvestmentBoxes({ investments, visible, selic, cdiDaily,
     const result = portfolioReturn(items, selic, cdiDaily);
     const cdiGroup = first.rateType === "CDI" && typeof first.rate === "number" && Number.isFinite(first.rate);
     const title = cdiGroup ? `${first.rate!.toLocaleString("pt-BR")}% do CDI${first.fixedAnnualRate ? ` + ${first.fixedAnnualRate.toLocaleString("pt-BR")}% a.a.` : ""}` : first.name;
-    const gross = result.annualRate !== null && totals.gross !== null ? totals.gross * Math.expm1(Math.log1p(result.annualRate / 100) / 12) : null;
-    return { key, items, totals, result, title, gross, net: gross === null ? null : gross * (1 - taxRate / 100) };
+    const rawGross = result.annualRate !== null && totals.gross !== null ? totals.gross * Math.expm1(Math.log1p(result.annualRate / 100) / 12) : null;
+    const gross = rawGross === null ? null : Math.round(rawGross * 100) / 100;
+    const tax = gross === null ? null : Math.round(gross * taxRate) / 100;
+    const net = gross === null || tax === null ? null : (Math.round(gross * 100) - Math.round(tax * 100)) / 100;
+    return { key, items, totals, result, title, gross, tax, net };
   });
   const complete = boxes.every((box) => box.net !== null);
   const netTotal = complete ? boxes.reduce((sum, box) => sum + Math.round(box.net! * 100), 0) / 100 : null;
+  const grossTotal = complete ? boxes.reduce((sum, box) => sum + Math.round(box.gross! * 100), 0) / 100 : null;
+  const taxTotal = complete ? boxes.reduce((sum, box) => sum + Math.round(box.tax! * 100), 0) / 100 : null;
   return <section className="investmentBoxes monthlyIncome" aria-label="Rendimento mensal estimado dos investimentos">
     <header className="incomeHeading">
       <div><p className="eyebrow">SEUS INVESTIMENTOS NO NUBANK</p><h3>Quanto rende por mês</h3>
@@ -50,13 +55,18 @@ export default function InvestmentBoxes({ investments, visible, selic, cdiDaily,
         <p>{complete ? `Após IR hipotético de ${taxRate.toLocaleString("pt-BR")}%` : "Faltam saldos ou taxas para calcular o total completo"}</p></div>
       <ArrowUpRight className="incomeTotalArrow" size={30} aria-hidden />
     </div>
+    <dl className="incomeTotalBreakdown">
+      <div><dt>Rendimento bruto total / mês</dt><dd>{display(grossTotal)}</dd></div>
+      <div><dt>IR total simulado / mês</dt><dd>{display(taxTotal)}</dd></div>
+      <div><dt>Rendimento líquido total / mês</dt><dd>{display(netTotal)}</dd></div>
+    </dl>
     <div className="investmentBoxGrid">{boxes.map((box) => <article className="investmentBox incomeCard" key={box.key}>
       <div className="incomeCardHeading"><h4>{box.title}</h4><span>{box.items.length} {box.items.length === 1 ? "aplicação" : "aplicações"}</span></div>
       <span className="incomeMetricLabel">Líquido mensal estimado</span>
       <strong className="incomeMonthlyValue">{display(box.net)}<small>/ mês</small></strong>
       <dl className="incomeBreakdown">
         <div><dt>Rendimento bruto</dt><dd>{display(box.gross)}</dd></div>
-        <div><dt>IR simulado · {taxRate.toLocaleString("pt-BR")}%</dt><dd>{display(box.gross === null ? null : box.gross * taxRate / 100)}</dd></div>
+        <div><dt>IR simulado · {taxRate.toLocaleString("pt-BR")}%</dt><dd>{display(box.tax)}</dd></div>
       </dl>
       <details className="incomePositions"><summary>Ver saldo e aplicações</summary>
         <dl className="incomeBreakdown">

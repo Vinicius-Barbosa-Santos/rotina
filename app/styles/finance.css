@@ -1367,3 +1367,10 @@
 
 .incomeRateStatus { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 11px; color: #acb9ca; }
 .incomeRateStatus button { font-size: 11px; padding: 7px 12px; border-radius: 8px; }
+
+.incomeTotalBreakdown { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; }
+.incomeTotalBreakdown > div { padding: 16px 18px; background: #171d29; border: 1px solid #303747; border-radius: 12px; }
+.incomeTotalBreakdown dt { color: #a7b1c3; font-size: 12px; margin-bottom: 9px; }
+.incomeTotalBreakdown dd { margin: 0; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.incomeTotalBreakdown > div:last-child dd { color: #b5f4da; }
+@media (max-width: 600px) { .incomeTotalBreakdown { grid-template-columns: 1fr; } }
