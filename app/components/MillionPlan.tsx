@@ -5,10 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { projectWealth, benchmarkRate, benchmarkDate, benchmarkSource } from "@/lib/wealth-projection";
+import { isSelicQuote, type SelicQuote } from "@/lib/selic";
 import { money } from "@/lib/finance";
 import { investmentTotals } from "@/lib/bank-values";
+import { portfolioReturn } from "@/lib/portfolio-return";
+import type { BankInvestment } from "@/lib/bank-types";
 import type { BankSnapshot } from "@/lib/bank-types";
 import BankPanel from "./BankPanel";
+import InvestmentBoxes from "./InvestmentBoxes";
 import { readStorageJson } from "@/lib/storage";
 
 type Plan = { monthlyContribution: number; targetBalance: number; balance: number };
@@ -29,6 +33,15 @@ export default function MillionPlan() {
   const [visible, setVisible] = useState(false);
   const [ready, setReady] = useState(false);
   const [bankBalance, setBankBalance] = useState<{ amount: number; date: string; basis: string } | null>(null);
+  const [selic, setSelic] = useState<SelicQuote | null>(null);
+  const [selicState, setSelicState] = useState<"loading" | "updated" | "fallback">("loading");
+  const [investments, setInvestments] = useState<BankInvestment[]>([]);
+  const [cdi, setCdi] = useState<SelicQuote | null>(null);
+  const [cdiStale, setCdiStale] = useState(true);
+  const marketRate = selic?.rate ?? benchmarkRate;
+  const portfolio = portfolioReturn(investments, marketRate, cdi?.rate ?? null);
+  const rate = portfolio.annualRate ?? marketRate;
+  const rateDate = selic ? selic.date.split("-").reverse().join("/") : benchmarkDate;
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -41,6 +54,41 @@ export default function MillionPlan() {
       if (Number.isFinite(previous.balance) && previous.balance! >= 0) setPlan({ ...defaults, balance: previous.balance!, targetBalance: Number.isFinite(previous.targetBalance) && previous.targetBalance! > 0 ? previous.targetBalance! : defaults.targetBalance });
     }
     setReady(true);
+  }, []);
+
+  useEffect(() => {
+    const stored = readStorageJson<unknown>("rotina_selic_v1", null);
+    if (isSelicQuote(stored)) setSelic(stored);
+    const storedCdi = readStorageJson<unknown>("rotina_cdi_v1", null);
+    if (isSelicQuote(storedCdi)) setCdi(storedCdi);
+    const controller = new AbortController();
+    let busy = false;
+    async function refresh() {
+      if (busy || document.visibilityState === "hidden") return;
+      busy = true;
+      try {
+        const response = await fetch("/api/finance/selic", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("Selic unavailable");
+        const result = await response.json();
+        if (!isSelicQuote(result.quote)) throw new Error("Invalid Selic");
+        if (controller.signal.aborted) return;
+        setSelic((previous) => previous && previous.date > result.quote.date ? previous : result.quote);
+        setSelicState(result.stale ? "fallback" : "updated");
+        if (result.cdi && isSelicQuote(result.cdi.quote)) {
+          setCdi(result.cdi.quote);
+          setCdiStale(Boolean(result.cdi.stale));
+          try { localStorage.setItem("rotina_cdi_v1", JSON.stringify(result.cdi.quote)); } catch { /* Optional cache. */ }
+        } else setCdiStale(true);
+        try { localStorage.setItem("rotina_selic_v1", JSON.stringify(result.quote)); } catch { /* Optional browser cache. */ }
+      } catch {
+        if (!controller.signal.aborted) { setSelicState("fallback"); setCdiStale(true); }
+      } finally { busy = false; }
+    }
+    void refresh();
+    const interval = window.setInterval(() => void refresh(), 60 * 60 * 1000);
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { controller.abort(); window.clearInterval(interval); document.removeEventListener("visibilitychange", onVisible); };
   }, []);
 
   function save(next: Plan) {
@@ -56,14 +104,17 @@ export default function MillionPlan() {
   const updateBankBalance = useCallback((snapshot: BankSnapshot | null) => {
     if (!snapshot || snapshot.warnings.some((warning) => /investimentos/i.test(warning))
       || snapshot.investments.some((item) => item.currency !== "BRL")) {
+      setInvestments([]);
       setBankBalance(null);
       return;
     }
     const totals = investmentTotals(snapshot.investments);
     if (totals.displayed === null || totals.displayed < 0) {
+      setInvestments([]);
       setBankBalance(null);
       return;
     }
+    setInvestments(snapshot.investments);
     setBankBalance({ amount: totals.displayed, date: snapshot.updatedAt ?? snapshot.fetchedAt, basis: totals.basis });
   }, []);
 
@@ -74,7 +125,7 @@ export default function MillionPlan() {
   const currentAge = year - 1997 - (today.slice(5) < "10-21" ? 1 : 0);
   const remainingGoal = Math.max(0, plan.targetBalance - currentBalance);
   const monthlyContribution = plan.monthlyContribution;
-  const projection = projectWealth(currentBalance, monthlyContribution, plan.targetBalance, benchmarkRate);
+  const projection = projectWealth(currentBalance, monthlyContribution, plan.targetBalance, rate);
   const monthsLeft = projection.months;
   const horizon = monthsLeft ?? projection.balances.length - 1;
   const displayedRows = Array.from({ length: Math.ceil(horizon / 12) + 1 }, (_, index) => {
@@ -108,6 +159,7 @@ export default function MillionPlan() {
         <div className="financeCard"><span>Meta patrimonial</span><strong>{showMoney(plan.targetBalance)}</strong></div>
       </div>
       {bankBalance && <p className="financeHint">Saldo dos investimentos informado na origem em {new Date(bankBalance.date).toLocaleString("pt-BR")}.</p>}
+      <InvestmentBoxes investments={investments} visible={visible} selic={marketRate} cdiDaily={cdi?.rate ?? null} />
       {visible && <div className="millionOverallProgress">
         <div><span>Progresso até sua meta</span><strong>{Math.min(100, currentBalance / plan.targetBalance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</strong></div>
         <progress aria-label="Progresso real até sua meta" max={plan.targetBalance} value={Math.min(plan.targetBalance, currentBalance)} />
@@ -123,11 +175,18 @@ export default function MillionPlan() {
       {visible && <div className="financePanel">
         <h3>Sua estratégia de aportes</h3>
         <p>Separe {showMoney(monthlyContribution)} por mês para investir e acompanhe a evolução do patrimônio. Aumentar o aporte quando houver espaço no orçamento reduz o prazo.</p>
-        <p className="financeHint">Cenário de referência com Selic de {benchmarkRate.toLocaleString("pt-BR")}% ao ano, consultada em {benchmarkDate}. A Selic é uma referência de mercado e não a rentabilidade medida da sua carteira. Manter essa taxa em todo o prazo é uma hipótese; os juros podem cair.</p>
+        <p className="financeHint">{portfolio.annualRate !== null
+          ? `Taxa bruta estimada da carteira: ${rate.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% ao ano, ponderada pelo valor de cada posição e pelas taxas contratuais informadas pelo banco. A simulação mantém a composição atual também nos novos aportes, sem considerar vencimentos ou limites promocionais.`
+          : `Usando Selic de ${marketRate.toLocaleString("pt-BR")}% ao ano como referência. As taxas informadas cobrem ${(portfolio.coverage * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do patrimônio; não há dados completos para estimar a taxa da carteira.`}
+          {" "}Selic com referência em {rateDate}. Taxas e composição constantes são hipóteses, não uma garantia de retorno.</p>
+        <p className="financeHint" role="status">{selicState === "loading" ? "Consultando a Selic no Banco Central; usando a última referência disponível." : selicState === "fallback" ? "Não foi possível atualizar a Selic. Usando a última referência disponível, sem interromper a projeção." : "Selic consultada automaticamente no Banco Central. Nova consulta a cada hora enquanto a página estiver visível e ao retornar à página."}
+          {selic && ` Última consulta bem-sucedida: ${new Date(selic.checkedAt).toLocaleString("pt-BR")}.`}</p>
+        {cdi && <p className="financeHint">CDI diário do Banco Central, série 12: {cdi.rate.toLocaleString("pt-BR", { maximumFractionDigits: 6 })}% ao dia · referência {cdi.date.split("-").reverse().join("/")}.{cdiStale ? " Usando última referência disponível; atualização indisponível." : " Atualizado automaticamente."}</p>}
+        {portfolio.details.length > 0 && <details><summary>Taxas dos investimentos recebidas do banco</summary><ul>{portfolio.details.map((item) => <li key={item.id}>{item.name} · {item.label}</li>)}</ul></details>}
         <a href={benchmarkSource} target="_blank" rel="noreferrer">Fonte da taxa · Banco Central</a>
         <h4>Comparação de cenários</h4>
         <p className="financeHint">As taxas de 8% e 10% são hipóteses para comparar prazos. Todos os cenários são brutos, sem inflação e sem garantia de retorno.</p>
-        <ul>{[8, 10, benchmarkRate].map((rate) => {
+        <ul>{Array.from(new Set([8, 10, rate])).map((rate) => {
           const result = projectWealth(currentBalance, monthlyContribution, plan.targetBalance, rate);
           return <li key={rate}>{rate.toLocaleString("pt-BR")}% ao ano · {result.months === null ? "Meta fora do horizonte simulado" : `${Math.floor(result.months / 12)} anos e ${result.months % 12} meses · idade aproximada de ${currentAge + Math.floor(result.months / 12)} anos`}</li>;
         })}</ul>

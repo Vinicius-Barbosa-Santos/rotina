@@ -5,6 +5,7 @@ export type BankAccount = {
 };
 export type BankInvestment = {
   id: string; name: string; balance: number | null; currency: string; status: string; type?: string;
+  rate?: number | null; rateType?: string | null; fixedAnnualRate?: number | null;
   grossBalance?: number | null; incomeTax?: number | null; financialTax?: number | null;
 };
 export type BankBill = {
