@@ -1364,3 +1364,6 @@
 .incomeSettingsContent p, .incomeDisclaimer { color: #97a4b9; font-size: 11px; line-height: 1.7; }
 .incomeDisclaimer { margin: 16px 0 0; }
 @media (max-width: 600px) { .monthlyIncome { padding: 16px; } .incomeHeading { flex-direction: column; } .incomeTotal { padding: 18px; gap: 12px; } .incomeTotalIcon { display: none; } .incomeTotalArrow { display: none; } .incomeSettings > summary { flex-wrap: wrap; } }
+
+.incomeRateStatus { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 11px; color: #acb9ca; }
+.incomeRateStatus button { font-size: 11px; padding: 7px 12px; border-radius: 8px; }

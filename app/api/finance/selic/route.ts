@@ -7,8 +7,8 @@ const headers = { "Cache-Control": "no-store" };
 export async function GET() {
   try {
     const [selic, cdi] = await Promise.allSettled([readSelic(), readCdi()]);
-    if (selic.status === "rejected") throw selic.reason;
-    return NextResponse.json({ ...selic.value, cdi: cdi.status === "fulfilled" ? cdi.value : null }, { headers });
+    if (selic.status === "rejected" && cdi.status === "rejected") throw selic.reason;
+    return NextResponse.json({ ...(selic.status === "fulfilled" ? selic.value : { quote: null, stale: true }), cdi: cdi.status === "fulfilled" ? cdi.value : null }, { headers });
   } catch {
     return NextResponse.json({ message: "Não foi possível atualizar a Selic no Banco Central." }, { status: 503, headers });
   }

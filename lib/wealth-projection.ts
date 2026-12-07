@@ -1,5 +1,7 @@
 // Selic target verified against BCB on 2026-12-07. This is a dated
 // benchmark scenario, not the portfolio's measured return or a forecast.
+// BCB SGS 12 observation verified on 2026-12-07. Dated fallback only.
+export const fallbackCdi = { rate: 0.050788, date: "2026-12-04", checkedAt: "2026-12-07T00:00:00.000Z" };
 export const benchmarkRate = 13.75;
 export const benchmarkDate = "07/12/2026";
 export const benchmarkSource = "https://www.bcb.gov.br/controleinflacao/historicotaxasjuros";

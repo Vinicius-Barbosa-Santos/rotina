@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
-import { projectDatedWealth, validPlanDate, ageOnDate, benchmarkRate, benchmarkDate, benchmarkSource } from "@/lib/wealth-projection";
+import { fallbackCdi, projectDatedWealth, validPlanDate, ageOnDate, benchmarkRate, benchmarkDate, benchmarkSource } from "@/lib/wealth-projection";
 import { isSelicQuote, type SelicQuote } from "@/lib/selic";
 import { money } from "@/lib/finance";
 import { investmentTotals } from "@/lib/bank-values";
@@ -38,7 +38,8 @@ export default function MillionPlan() {
   const [selic, setSelic] = useState<SelicQuote | null>(null);
   const [selicState, setSelicState] = useState<"loading" | "updated" | "fallback">("loading");
   const [investments, setInvestments] = useState<BankInvestment[]>([]);
-  const [cdi, setCdi] = useState<SelicQuote | null>(null);
+  const [cdi, setCdi] = useState<SelicQuote>(fallbackCdi);
+  const [rateRefresh, setRateRefresh] = useState(0);
   const [cdiStale, setCdiStale] = useState(true);
   const marketRate = selic?.rate ?? benchmarkRate;
   const portfolio = portfolioReturn(investments, marketRate, cdi?.rate ?? null);
@@ -62,7 +63,7 @@ export default function MillionPlan() {
     const stored = readStorageJson<unknown>("rotina_selic_v1", null);
     if (isSelicQuote(stored)) setSelic(stored);
     const storedCdi = readStorageJson<unknown>("rotina_cdi_v1", null);
-    if (isSelicQuote(storedCdi)) setCdi(storedCdi);
+    if (isSelicQuote(storedCdi) && storedCdi.date >= fallbackCdi.date) setCdi(storedCdi);
     const controller = new AbortController();
     let busy = false;
     async function refresh() {
@@ -72,16 +73,17 @@ export default function MillionPlan() {
         const response = await fetch("/api/finance/selic", { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Selic unavailable");
         const result = await response.json();
-        if (!isSelicQuote(result.quote)) throw new Error("Invalid Selic");
         if (controller.signal.aborted) return;
-        setSelic((previous) => previous && previous.date > result.quote.date ? previous : result.quote);
-        setSelicState(result.stale ? "fallback" : "updated");
+        if (isSelicQuote(result.quote)) {
+          setSelic((previous) => previous && previous.date > result.quote.date ? previous : result.quote);
+          setSelicState(result.stale ? "fallback" : "updated");
+          try { localStorage.setItem("rotina_selic_v1", JSON.stringify(result.quote)); } catch { /* Optional cache. */ }
+        } else setSelicState("fallback");
         if (result.cdi && isSelicQuote(result.cdi.quote)) {
-          setCdi(result.cdi.quote);
+          setCdi((previous) => previous.date > result.cdi.quote.date ? previous : result.cdi.quote);
           setCdiStale(Boolean(result.cdi.stale));
           try { localStorage.setItem("rotina_cdi_v1", JSON.stringify(result.cdi.quote)); } catch { /* Optional cache. */ }
         } else setCdiStale(true);
-        try { localStorage.setItem("rotina_selic_v1", JSON.stringify(result.quote)); } catch { /* Optional browser cache. */ }
       } catch {
         if (!controller.signal.aborted) { setSelicState("fallback"); setCdiStale(true); }
       } finally { busy = false; }
@@ -91,7 +93,7 @@ export default function MillionPlan() {
     const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => { controller.abort(); window.clearInterval(interval); document.removeEventListener("visibilitychange", onVisible); };
-  }, []);
+  }, [rateRefresh]);
 
   function save(next: Plan) {
     setPlan(next);
@@ -161,7 +163,7 @@ export default function MillionPlan() {
         <div className="financeCard"><span>Meta patrimonial</span><strong>{showMoney(plan.targetBalance)}</strong></div>
       </div>
       {bankBalance && <p className="financeHint">Saldo dos investimentos informado na origem em {new Date(bankBalance.date).toLocaleString("pt-BR")}.</p>}
-      <InvestmentBoxes investments={investments} visible={visible} selic={marketRate} cdiDaily={cdi?.rate ?? null} />
+      <InvestmentBoxes investments={investments} visible={visible} selic={marketRate} cdiDaily={cdi.rate} cdiDate={cdi.date} cdiFallback={cdiStale} onRefresh={() => setRateRefresh((value) => value + 1)} />
       {visible && <div className="millionOverallProgress">
         <div><span>Progresso até sua meta</span><strong>{Math.min(100, currentBalance / plan.targetBalance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</strong></div>
         <progress aria-label="Progresso real até sua meta" max={plan.targetBalance} value={Math.min(plan.targetBalance, currentBalance)} />

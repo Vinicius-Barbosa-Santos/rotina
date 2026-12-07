@@ -8,8 +8,8 @@ import { investmentTotals } from "@/lib/bank-values";
 import { portfolioReturn } from "@/lib/portfolio-return";
 import { readStorageJson } from "@/lib/storage";
 
-export default function InvestmentBoxes({ investments, visible, selic, cdiDaily }: {
-  investments: BankInvestment[]; visible: boolean; selic: number; cdiDaily: number | null;
+export default function InvestmentBoxes({ investments, visible, selic, cdiDaily, cdiDate, cdiFallback, onRefresh }: {
+  investments: BankInvestment[]; visible: boolean; selic: number; cdiDaily: number | null; cdiDate?: string; cdiFallback?: boolean; onRefresh?: () => void;
 }) {
   const [taxRate, setTaxRate] = useState(22.5);
   useEffect(() => {
@@ -42,6 +42,8 @@ export default function InvestmentBoxes({ investments, visible, selic, cdiDaily 
         <p>Uma estimativa com seus saldos e as taxas atuais, sem novos aportes.</p></div>
       <span className="incomeBadge"><TrendingUp size={14} aria-hidden /> Simulação mensal</span>
     </header>
+    {cdiDate && <div className="incomeRateStatus" role="status"><span>{cdiFallback ? "Usando última referência de CDI disponível" : "CDI consultado no Banco Central"} · {cdiDate.split("-").reverse().join("/")}</span>
+      {onRefresh && <button type="button" onClick={onRefresh}>Atualizar taxa</button>}</div>}
     <div className="incomeTotal">
       <div className="incomeTotalIcon"><Wallet size={24} aria-hidden /></div>
       <div><span>Líquido mensal estimado · total</span><strong>{display(netTotal)}<small>/ mês</small></strong>
@@ -75,6 +77,7 @@ export default function InvestmentBoxes({ investments, visible, selic, cdiDaily 
       <p>A idade de cada aplicação não foi identificada. A alíquota selecionada é uma hipótese, sem IOF ou taxas. O mês representa 1/12 da taxa anual efetiva, não um calendário específico de dias úteis. Condições promocionais, limites e vencimentos podem alterar o resultado.</p>
       <p>O saldo líquido é o total informado pelo banco após descontos, não o rendimento mensal nem garantia de disponibilidade para saque.</p></div>
     </details>
+    {!complete && <p className="incomeDisclaimer" role="status">Não foi possível calcular: {boxes.filter((box) => box.net === null).map((box) => `${box.title} (${box.totals.gross === null ? "saldo bruto incompleto" : "taxa contratada ou indexador indisponível"})`).join("; ")}. Os valores conhecidos não são tratados como zero.</p>}
     <p className="incomeDisclaimer">Estimativa, não pagamento mensal garantido. Os rendimentos podem permanecer investidos e não representam valores já creditados.</p>
   </section>;
 }
