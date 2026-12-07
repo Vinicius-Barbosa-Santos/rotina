@@ -1,6 +1,6 @@
 import { budgetRow, investment, type FinanceMonth, type BudgetRow, type MovementKind } from "./finance.ts";
 import { investmentTotals } from "./bank-values.ts";
-import { categoryLabel } from "./bank-labels.ts";
+import { categoryLabel, automaticCategory } from "./bank-labels.ts";
 import type { BankSnapshot, BankTransaction } from "./bank-types.ts";
 
 export type BankImportEntry = {
@@ -23,9 +23,19 @@ export const movementLabels: Record<MovementKind, string> = {
   card_payment: "Pagamento de fatura", refund: "Estorno", review: "A revisar"
 };
 
+function isOutgoing(row: BankTransaction) {
+  if (row.accountType === "CREDIT") return row.type ? row.type === "DEBIT" : (row.amount ?? 0) > 0;
+  return (row.amount ?? 0) < 0;
+}
+
 export function classifyBankMovement(row: BankTransaction): MovementKind {
-  const text = row.category + " " + row.description;
-  const outgoing = row.accountType === "CREDIT" && row.type ? row.type === "DEBIT" : row.amount! < 0;
+  const text = row.category + " " + row.description + " " + (row.merchantName ?? "");
+  const outgoing = isOutgoing(row);
+  if (row.operationType === "PAGAMENTO_FATURA") return "card_payment";
+  if (row.operationType === "RESGATE_APLIC_FINANCEIRA") return "withdrawal";
+  if (["FOLHA_PAGAMENTO", "PORTABILIDADE_SALARIO", "RENDIMENTO_APLIC_FINANCEIRA"].includes(row.operationType ?? "")) return "income";
+  if (row.operationType === "ESTORNO") return "refund";
+  if (row.operationType === "OPERACAO_CREDITO") return "review";
   if (/credit card payment|pagamento.*fatura|pagamento.*cart[aã]o|pagamento recebido/i.test(text)) return "card_payment";
   if (/refund|estorno|reembolso/i.test(text)) return "refund";
   if (/investment income|dividend|rendimento|juros recebidos/i.test(text)) return "income";
@@ -34,7 +44,14 @@ export function classifyBankMovement(row: BankTransaction): MovementKind {
     return outgoing ? "contribution" : "withdrawal";
   }
   if (/same person|internal transfer|contas pr[oó]prias|mesma titularidade/i.test(text)) return "transfer";
-  if (/transfer|pix/i.test(text) || (row.accountType === "CREDIT" && !outgoing)) return "review";
+  if (/transfer|pix/i.test(text)) {
+    const category = automaticCategory(row);
+    if (!["A classificar", "Sem categoria", "Outras movimentações", "Transferências", "Pix"].includes(category)) {
+      return outgoing ? "expenses" : "income";
+    }
+    return "review";
+  }
+  if (row.accountType === "CREDIT" && !outgoing) return "review";
   return outgoing ? "expenses" : "income";
 }
 
@@ -46,13 +63,13 @@ export function prepareBankImport(snapshot: BankSnapshot): BankImportEntry[] {
       || row.amount === null || !Number.isFinite(row.amount) || row.amount === 0
       || !date.startsWith(snapshot.month + "-")) return [];
     seen.add(row.id);
-    const category = categoryLabel(row.category || "Sem categoria", true);
+    const category = automaticCategory(row);
     const direction = classifyBankMovement(row);
-    const outgoing = row.accountType === "CREDIT" && row.type ? row.type === "DEBIT" : row.amount < 0;
+    const outgoing = isOutgoing(row);
     const review = direction === "review";
     return [{
       sourceId: "pluggy:transaction:" + row.id,
-      date, description: row.description + " · " + row.accountName,
+      date, description: (row.merchantName ? row.merchantName + " · " : "") + row.description + " · " + row.accountName,
       category, amount: Math.round(Math.abs(row.amount) * 100) / 100,
       direction, flow: outgoing ? "out" : "in", accountType: row.accountType === "CREDIT" ? "CREDIT" : "BANK", selected: true, review
     }];

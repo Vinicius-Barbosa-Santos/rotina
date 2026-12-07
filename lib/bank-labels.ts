@@ -48,3 +48,21 @@ export function bankStatusLabel(value: string) {
     POSTED: "Confirmado", CANCELLED: "Cancelado", DELETED: "Removido", ERROR: "Erro"
   } as Record<string, string>)[value] ?? "Não informado";
 }
+
+export function automaticCategory(row: { category: string; description: string; merchantName?: string | null }) {
+  const supplied = categoryLabel(row.category, true);
+  if (supplied && !["Sem categoria", "Outras movimentações", "Transferências", "Pix"].includes(supplied)) return supplied;
+  const description = (row.merchantName || row.description).toLocaleLowerCase("pt-BR");
+  const rules: Array<[RegExp, string]> = [
+    [/supermerc|mercad[oa]|atacad|assa[ií]|carrefour|angeloni|giassi|fort atacad/, "Supermercado"],
+    [/farm[aá]cia|drogaria|drogasil|panvel|pague menos/, "Farmácia"],
+    [/ifood|restaurante|lanchonete|pizzaria|hamburguer|padaria|cafeteria/, "Restaurantes e lanches"],
+    [/uber|99app|99pop|cabify|estacionamento|ped[aá]gio/, "Transporte"],
+    [/posto |combust[ií]vel|shell|ipiranga|petrobras/, "Combustível"],
+    [/netflix|spotify|disney|prime video|crunchyroll|youtube premium/, "Assinaturas"],
+    [/academia|smart fit|wellhub|gympass/, "Academia"],
+    [/udemy|b7web|rocketseat|alura|curso/, "Educação"],
+    [/mercado livre|amazon|shopee|shein|magazineluiza|magazine luiza/, "Compras"]
+  ];
+  return rules.find(([pattern]) => pattern.test(description))?.[1] ?? "A classificar";
+}

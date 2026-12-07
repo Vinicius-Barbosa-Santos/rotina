@@ -2,7 +2,7 @@
 
 import BankOverview from "./BankOverview";
 import FinancialMonthPicker from "./FinancialMonthPicker";
-import BankFlow from "./BankFlow";
+import AutomaticFinanceControl from "./AutomaticFinanceControl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { RefreshCw, Landmark, CreditCard, ChevronDown } from "lucide-react";
 import { todayKey } from "@/lib/date";
@@ -171,7 +171,9 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
           </p>
           {data.warnings.map((warning) => <p className="financeWarning" role="status" key={warning}>{warning}</p>)}
           {activeTab === "overview" && <BankOverview data={data} visible={visible} />}
-          {activeTab === "flow" && <BankFlow data={data} visible={visible} />}
+          {activeTab === "flow" && <AutomaticFinanceControl month={data.month} snapshot={data} visible={visible} onMonthChange={(next) => {
+            setMonth(next); setData(null); setMessage("");
+          }} />}
           {!visible && <p className="financeHint">Valores ocultos. Use “Mostrar valores” para visualizar os dados consultados.</p>}
           {activeTab === "assets" && (
             <section className="bankAssets">

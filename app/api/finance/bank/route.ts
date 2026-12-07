@@ -16,7 +16,8 @@ export async function GET(request: Request) {
       message: `Faltam configurações neste deploy: ${missing.join(", ")}. Salve essas variáveis no ambiente Production da Vercel e publique um novo deploy.`
     }, { status: 503, headers });
   }
-  const month = new URL(request.url).searchParams.get("month") ?? "";
+  const query = new URL(request.url).searchParams;
+  const month = query.get("month") ?? "";
   if (!validMonth(month)) return NextResponse.json({ message: "Escolha um mês válido." }, { status: 400, headers });
 
   let stage = "google";
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: "Acesso financeiro permitido somente ao titular configurado." }, { status: 403, headers });
     }
     stage = "pluggy";
-    return NextResponse.json(await readBankSnapshot(month), { headers });
+    return NextResponse.json(await readBankSnapshot(month, query.get("history") === "1" ? 12 : 1), { headers });
   } catch (error) {
     if (error instanceof GoogleCalendarAuthError) {
       return NextResponse.json({

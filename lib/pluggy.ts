@@ -89,10 +89,10 @@ async function list(path: string, params: Record<string, string>) {
   return rows;
 }
 
-async function transactions(accountId: string, month: string) {
-  const lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
+async function transactions(accountId: string, month: string, endMonth = month) {
+  const lastDay = new Date(Number(endMonth.slice(0, 4)), Number(endMonth.slice(5)), 0).getDate();
   let query: string | null = "?" + new URLSearchParams({
-    accountId, dateFrom: month + "-01", dateTo: month + "-" + lastDay
+    accountId, dateFrom: month + "-01", dateTo: endMonth + "-" + lastDay
   });
   const rows: RecordData[] = [];
   const seen = new Set<string>();
@@ -109,7 +109,9 @@ async function transactions(accountId: string, month: string) {
   return [...new Map(rows.map((row) => [textValue(row.id), row])).values()];
 }
 
-async function loadSnapshot(month: string): Promise<BankSnapshot> {
+async function loadSnapshot(month: string, months: number): Promise<BankSnapshot> {
+  const startDate = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - months, 1));
+  const startMonth = startDate.toISOString().slice(0, 7);
   const itemId = process.env.PLUGGY_ITEM_ID!.trim();
   const warnings: string[] = [];
   const [item, accounts] = await Promise.all([
@@ -124,7 +126,7 @@ async function loadSnapshot(month: string): Promise<BankSnapshot> {
     const accountId = textValue(account.id);
     const name = textValue(account.name, "Conta");
     const [movementResult, billsResult] = await Promise.allSettled([
-      transactions(accountId, month),
+      transactions(accountId, startMonth, month),
       account.type === "CREDIT" ? list("/bills", { accountId }) : Promise.resolve([])
     ]);
     if (movementResult.status === "rejected") warnings.push("Movimentações indisponíveis para " + name + ".");
@@ -134,21 +136,27 @@ async function loadSnapshot(month: string): Promise<BankSnapshot> {
         id: textValue(row.id), accountId, balance: numberValue(row.balance), accountName: name, accountType: textValue(account.type),
         description: textValue(row.description), date: textValue(row.date),
         amount: numberValue(row.amount), currency: textValue(row.currencyCode, "BRL"),
+        merchantName: textValue((row.merchant as RecordData | null)?.name) || null,
+        operationType: textValue(row.operationType) || null,
+        billId: textValue((row.creditCardMetadata as RecordData | null)?.billId) || null,
         category: textValue(row.category, "Sem categoria"), status: textValue(row.status), type: textValue(row.type)
       })),
       bills: (billsResult.status === "fulfilled" ? billsResult.value : []).map((row) => ({
         id: textValue(row.id), accountName: name, dueDate: textValue(row.dueDate),
+        paidAmount: Array.isArray(row.payments) && row.payments.every((payment: RecordData) => typeof payment.amount === "number" && Number.isFinite(payment.amount) && payment.currencyCode === row.totalAmountCurrencyCode)
+          ? row.payments.reduce((sum: number, payment: RecordData) => sum + Math.round(Number(payment.amount) * 100), 0) / 100 : null,
         amount: numberValue(row.totalAmount), currency: textValue(row.totalAmountCurrencyCode, "BRL")
       }))
     };
   }));
 
   return {
-    fetchedAt: new Date().toISOString(), updatedAt: textValue(item.lastUpdatedAt) || null,
+    historyStartMonth: startMonth, fetchedAt: new Date().toISOString(), updatedAt: textValue(item.lastUpdatedAt) || null,
     status: textValue(item.status), month, warnings,
     accounts: accounts.map((row) => ({
       id: textValue(row.id), name: textValue(row.name), type: textValue(row.type),
       balance: numberValue(row.balance), currency: textValue(row.currencyCode, "BRL"),
+      dueDate: textValue((row.creditData as RecordData | null)?.balanceDueDate) || null,
       creditLimit: numberValue((row.creditData as RecordData | null)?.creditLimit),
       availableCreditLimit: numberValue((row.creditData as RecordData | null)?.availableCreditLimit)
     })),
@@ -162,16 +170,16 @@ async function loadSnapshot(month: string): Promise<BankSnapshot> {
   };
 }
 
-export async function readBankSnapshot(month: string) {
-  const key = process.env.PLUGGY_ITEM_ID + ":" + month;
+export async function readBankSnapshot(month: string, months: 1 | 12 = 1) {
+  const key = process.env.PLUGGY_ITEM_ID + ":" + month + ":" + months;
   const cached = snapshots.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.data;
   const running = pending.get(key);
   if (running) return running;
 
-  const request = loadSnapshot(month).then((data) => {
+  const request = loadSnapshot(month, months).then((data) => {
     if (snapshots.size >= 12) snapshots.delete(snapshots.keys().next().value!);
-    snapshots.set(key, { expiresAt: Date.now() + 60000, data });
+    snapshots.set(key, { expiresAt: Date.now() + (months === 12 ? 15 * 60000 : 60000), data });
     return data;
   }).finally(() => pending.delete(key));
   pending.set(key, request);

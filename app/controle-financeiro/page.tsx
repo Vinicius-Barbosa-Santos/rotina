@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { movementLabels } from "@/lib/bank-import";
+import AutomaticFinanceControl from "../components/AutomaticFinanceControl";
 import FinancialMonthPicker from "../components/FinancialMonthPicker";
 import BankImport from "../components/BankImport";
 import type { BankSnapshot } from "@/lib/bank-types";
@@ -124,6 +125,8 @@ function download(name: string, content: string, type: string) {
 }
 
 export default function FinancePage() {
+  const [manualMode, setManualMode] = useState(false);
+  const [actualVisible, setActualVisible] = useState(false);
   const [pendingImport, setPendingImport] = useState<BankSnapshot | null>(null);
   const [importRequest, setImportRequest] = useState<{ month: string } | null>(null);
   const [importLoading, setImportLoading] = useState(false);
@@ -138,10 +141,11 @@ export default function FinancePage() {
     const current = isFinanceData(stored) ? localizeFinanceData(stored) : initialData;
     setData(current);
     const thisMonth = todayKey().slice(0, 7);
-    const initialMonth = current.months[thisMonth] ? thisMonth : Object.keys(current.months).sort().pop() ?? thisMonth;
+    const initialMonth = thisMonth;
     setMonth(initialMonth);
+    setActualVisible(readStorageJson<boolean>("rotina_finance_visible", false) === true);
     const importMonth = new URLSearchParams(window.location.search).get("importar");
-    if (importMonth && validMonth(importMonth)) setImportRequest({ month: importMonth });
+    if (importMonth && validMonth(importMonth)) { setManualMode(true); setImportRequest({ month: importMonth }); }
     if (stored !== null && !isFinanceData(stored)) setStatus("Os dados salvos estão em um formato inválido.");
   }, []);
 
@@ -227,10 +231,17 @@ export default function FinancePage() {
       <header className="financeHeading financeTitle">
         <div>
           <h1>Controle financeiro</h1>
-          <p className="financeHint">Seus dados ficam neste navegador. Exporte um backup para transferi-los ou guardá-los.</p>
+          <p className="financeHint">Entradas, saídas, faturas e categorias calculadas a partir dos dados bancários.</p>
         </div>
         <FinancialMonthPicker value={month} onChange={selectMonth} />
       </header>
+
+      <div className="financeActions">
+        <button type="button" aria-pressed={!manualMode} onClick={() => setManualMode(false)}>Movimentação automática</button>
+        <button type="button" aria-pressed={manualMode} onClick={() => setManualMode(true)}>Planejamento e ajustes</button>
+        {!manualMode && <button type="button" onClick={() => setActualVisible((value) => !value)}>{actualVisible ? "Ocultar valores" : "Mostrar valores"}</button>}
+      </div>
+      {!manualMode ? <AutomaticFinanceControl month={month} visible={actualVisible} onMonthChange={selectMonth} /> : <>
 
       <section className="financePanel">
         <div className="financeHeading">
@@ -426,6 +437,7 @@ export default function FinancePage() {
         </div>
         <p role="status" className="financeHint">{status}</p>
       </section>
+      </>}
     </main>
   );
 }

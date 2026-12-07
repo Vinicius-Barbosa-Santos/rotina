@@ -36,7 +36,7 @@
 }
 
 .financeTitle {
-  align-items: end;
+  align-items: flex-end;
   margin-bottom: 8px;
 }
 
@@ -79,7 +79,7 @@
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
-  align-items: end;
+  align-items: flex-end;
 }
 
 .financeCards {
@@ -166,7 +166,7 @@
 }
 
 .financeRow .financeHeading {
-  align-items: end;
+  align-items: flex-end;
 }
 
 .financeTransaction {
@@ -1023,4 +1023,259 @@
 
 .millionProjection .millionWealth progress {
   max-width: none;
+}
+
+.automaticFinance {
+  display: grid;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.automaticFinance .financeCards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+
+.automaticFinance label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+.automaticFinance input {
+  max-width: 460px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.bankMonthlyChart {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-height: 240px;
+  overflow-x: auto;
+  padding: 20px 6px;
+}
+
+.bankMonthlyColumn {
+  display: grid;
+  gap: 8px;
+  min-width: 42px;
+  flex: 1;
+  color: var(--muted);
+  text-align: center;
+  font-size: 10px;
+}
+
+.bankMonthlyTracks {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  height: 180px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.bankMonthlyTracks > div {
+  width: 14px;
+  border-radius: 4px 4px 0 0;
+}
+
+.bankMonthlyIn {
+  background: #4ade80;
+}
+
+.bankMonthlyOut {
+  background: #fb7185;
+}
+
+.cashFlowCategories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.cashFlowCategoryCard {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: #111317;
+}
+
+.cashFlowCategoryHeader {
+  padding: 20px 22px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.cashFlowCategoryHeader h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  color: #96989f;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cashFlowCategoryHeader svg {
+  color: #fb5275;
+}
+
+.cashFlowCategoryHeader > strong {
+  display: block;
+  color: #fb5275;
+  font-size: clamp(25px, 2.5vw, 34px);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cashFlowCategoryHeader > p {
+  margin: 6px 0 0;
+  color: #858892;
+  font-size: 12px;
+}
+
+.cashFlowFuture .cashFlowCategoryHeader > strong,
+.cashFlowFuture .cashFlowCategoryHeader svg {
+  color: #fbbf24;
+}
+
+.cashFlowCategoryRows {
+  display: grid;
+  gap: 14px;
+  max-height: 390px;
+  overflow-y: auto;
+  padding: 20px 22px;
+}
+
+.cashFlowCategoryRow > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.cashFlowCategoryRow span {
+  color: #d1d1d7;
+}
+
+.cashFlowCategoryRow b {
+  color: #a3a3ad;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cashFlowCategoryRow progress {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #24252b;
+}
+
+.cashFlowCategoryRow progress::-webkit-progress-bar {
+  background: #24252b;
+}
+
+.cashFlowCategoryRow progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--category-color, #fb5275);
+}
+
+.cashFlowCategoryRow progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--category-color, #fb5275);
+}
+
+.cashFlowMonthSection {
+  margin-top: 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.cashFlowMonthHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.cashFlowMonthNavigation {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.cashFlowMonthNavigation h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.cashFlowMonthlyTotals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding: 20px;
+}
+
+.cashFlowMonthlyTotals > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cashFlowMonthlyTotals span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cashFlowMonthlyTotals strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cashFlowDetails > summary {
+  cursor: pointer;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .cashFlowCategories {
+    grid-template-columns: 1fr;
+  }
+
+  .cashFlowMonthlyTotals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .cashFlowMonthlyTotals {
+    grid-template-columns: 1fr;
+  }
 }
