@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Building2, CreditCard, TrendingUp } from "lucide-react";
 import type { BankSnapshot } from "@/lib/bank-types";
 import { investmentTotals } from "@/lib/bank-values";
+import { weeklySpending } from "@/lib/weekly-spending";
 import { money } from "@/lib/finance";
 
 const investmentLabels: Record<string, string> = {
@@ -25,12 +26,21 @@ function amount(value: number | null, visible: boolean) {
 
 export default function BankOverview({ data, visible }: { data: BankSnapshot; visible: boolean }) {
   const chartId = useId();
+  const [today, setToday] = useState(() => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }));
+  useEffect(() => {
+    const updateDate = () => setToday(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }));
+    const timer = window.setInterval(updateDate, 60000);
+    window.addEventListener("focus", updateDate);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", updateDate); };
+  }, []);
   const banks = data.accounts.filter((account) => account.type === "BANK" && account.currency === "BRL");
   const cards = data.accounts.filter((account) => account.type === "CREDIT" && account.currency === "BRL");
   const investments = data.investments.filter((item) => item.currency === "BRL");
   const [selectedAccount, setSelectedAccount] = useState("");
   const account = banks.find((item) => item.id === selectedAccount) ?? banks[0];
   const bankTotal = total(banks);
+  const spending = weeklySpending(bankTotal, today);
+  const dateLabel = (date: string) => date.split("-").reverse().join("/");
   const creditTotal = total(cards);
   const investmentValues = investmentTotals(investments);
   const investmentTotal = investmentValues.displayed;
@@ -74,6 +84,20 @@ export default function BankOverview({ data, visible }: { data: BankSnapshot; vi
             <div className="bankOverviewRow" key={bank.id}><span>{bank.name}</span><b>{amount(bank.balance, visible)}</b></div>
           ))}
           {!banks.length && <p className="financeHint">Nenhuma conta em reais disponível.</p>}
+          <div className="bankWeeklySpending">
+            <h4>Quanto posso gastar até o dia 05?</h4>
+            <strong>{amount(spending.weekly, visible)}</strong>
+            <span>{spending.days < 7 ? `nos próximos ${spending.days} dias` : "nos próximos 7 dias"}</span>
+            <p className="financeHint">{amount(spending.daily, visible)} por dia · {spending.days} dias até {dateLabel(spending.targetDate)}</p>
+            <p className="financeHint">Divisão do saldo atual da conta, sem usar investimentos ou limite do cartão. Não desconta contas, faturas ou aportes futuros. O teto diminui quando o saldo é gasto e é recalculado com os dados recebidos do banco.</p>
+            <p className="financeHint">Saldo consultado em {new Date(data.fetchedAt).toLocaleString("pt-BR")}.{data.warnings.length > 0 ? " Consulta parcial; o limite pode estar incompleto." : ""}</p>
+            {visible && spending.periods.length > 0 && <details><summary>Ver limites por semana</summary>
+              <ul>{spending.periods.map((period) => <li key={period.from}>
+                <span>{dateLabel(period.from)} a {dateLabel(period.to)}{period.days < 7 ? ` · ${period.days} dias` : ""}</span>
+                <b>{money.format(period.amount)}</b>
+              </li>)}</ul>
+            </details>}
+          </div>
         </article>
         <article className="bankOverviewCard bankCredit">
           <h3><CreditCard size={16} /> Cartões de crédito</h3>

@@ -1306,3 +1306,12 @@
 .millionSelic p { margin: 0; }
 .millionSelic a { font-size: 12px; color: #c4b5fd; }
 .millionSelic small { flex-basis: 100%; line-height: 1.5; }
+
+.bankWeeklySpending { margin-top: 20px; padding-top: 18px; border-top: 1px solid #343245; }
+.bankWeeklySpending h4 { margin: 0 0 10px; font-size: 14px; }
+.bankWeeklySpending > strong { display: block; color: #a7f3d0; font-size: 28px; font-variant-numeric: tabular-nums; }
+.bankWeeklySpending > span { font-size: 12px; color: #a7b1c3; }
+.bankWeeklySpending summary { cursor: pointer; font-size: 12px; color: #c4b5fd; }
+.bankWeeklySpending ul { padding: 0; margin: 12px 0 0; list-style: none; }
+.bankWeeklySpending li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding: 9px 0; border-top: 1px solid #292d3a; font-size: 11px; }
+.bankWeeklySpending b { white-space: nowrap; }
