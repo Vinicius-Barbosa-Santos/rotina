@@ -280,11 +280,6 @@ export default function FinancePage() {
         </div>
       )}
 
-      <BudgetSection key={month + "-income"} title="Entradas" month={month} rows={selected.income}
-        onChange={(income) => update({ income })} />
-      <BudgetSection key={month + "-expenses"} title="Despesas" month={month} rows={selected.expenses} expense
-        onChange={(expenses) => update({ expenses })} />
-
       <section className="financePanel">
         <div className="financeHeading">
           <h2>Investimentos e aportes</h2>
