@@ -1,15 +1,20 @@
 import { NextResponse } from "next/server";
 import { getGoogleAccessToken } from "@/lib/google-auth";
 import { validMonth } from "@/lib/finance";
-import { isPluggyConfigured, readBankSnapshot } from "@/lib/pluggy";
+import { readBankSnapshot } from "@/lib/pluggy";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 
 export async function GET(request: Request) {
   const owner = process.env.FINANCE_OWNER_EMAIL?.trim().toLowerCase();
-  if (!isPluggyConfigured() || !owner) {
-    return NextResponse.json({ message: "Configure a Pluggy e FINANCE_OWNER_EMAIL no servidor." }, { status: 503, headers });
+  const missing = [
+    "PLUGGY_CLIENT_ID", "PLUGGY_CLIENT_SECRET", "PLUGGY_ITEM_ID", "FINANCE_OWNER_EMAIL"
+  ].filter((key) => !process.env[key]?.trim());
+  if (missing.length) {
+    return NextResponse.json({
+      message: `Faltam configurações neste deploy: ${missing.join(", ")}. Salve essas variáveis no ambiente Production da Vercel e publique um novo deploy.`
+    }, { status: 503, headers });
   }
   const month = new URL(request.url).searchParams.get("month") ?? "";
   if (!validMonth(month)) return NextResponse.json({ message: "Escolha um mês válido." }, { status: 400, headers });

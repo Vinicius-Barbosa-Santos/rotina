@@ -1,9 +1,10 @@
 "use client";
 
+import BankOverview from "./BankOverview";
 import { useState } from "react";
 import Link from "next/link";
+import { CalendarDays, RefreshCw, Landmark } from "lucide-react";
 import { todayKey } from "@/lib/date";
-import { validMonth } from "@/lib/finance";
 import type { BankSnapshot } from "@/lib/bank-types";
 
 function currency(value: number | null, code = "BRL") {
@@ -55,22 +56,43 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
 
   return (
     <section className="bankPanel" aria-labelledby={onUseInvestmentBalance ? "bank-home-title" : "bank-detail-title"}>
-      <div className="financeHeading">
-        <h2 id={onUseInvestmentBalance ? "bank-home-title" : "bank-detail-title"}>Nubank · Open Finance</h2>
-        <button type="button" disabled={loading} onClick={() => void refresh()}>
+      <div className="financeHeading bankPanelHeader">
+        <div className="bankPanelTitle">
+          <span className="bankPanelIcon"><Landmark size={22} aria-hidden /></span>
+          <h2 id={onUseInvestmentBalance ? "bank-home-title" : "bank-detail-title"}>Nubank · Open Finance</h2>
+        </div>
+        <button className="bankRefreshButton" type="button" disabled={loading} onClick={() => void refresh()}>
+          <RefreshCw size={16} aria-hidden />
           {loading ? "Consultando…" : "Consultar dados bancários"}
         </button>
       </div>
-      <label>Mês das movimentações
-        <input type="month" value={month} disabled={loading} onChange={(event) => {
-          if (validMonth(event.target.value)) {
-            setMonth(event.target.value);
-            setData(null);
-          }
-        }} />
-      </label>
-      <p className="financeHint">A consulta lê os dados disponíveis na Pluggy. A atualização da conexão bancária é feita no Meu Pluggy.</p>
-      {message && <p role="status">{message}</p>}
+      <div className="bankToolbar">
+        <div className="bankMonthPicker">
+          <CalendarDays size={17} aria-hidden />
+          <label><span>Mês</span>
+            <select aria-label="Mês das movimentações" value={month.slice(5)} disabled={loading} onChange={(event) => {
+              setMonth(month.slice(0, 4) + "-" + event.target.value);
+              setData(null);
+              setMessage("");
+            }}>
+              {["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
+                .map((name, index) => <option key={name} value={String(index + 1).padStart(2, "0")}>{name}</option>)}
+            </select>
+          </label>
+          <label><span>Ano</span>
+            <select aria-label="Ano das movimentações" value={month.slice(0, 4)} disabled={loading} onChange={(event) => {
+              setMonth(event.target.value + month.slice(4));
+              setData(null);
+              setMessage("");
+            }}>
+              {Array.from({ length: 61 }, (_, index) => Number(month.slice(0, 4)) - 30 + index)
+                .map((year) => <option key={year} value={year}>{year}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="financeHint">Atualize a conexão pelo Meu Pluggy e consulte os dados aqui.</p>
+      </div>
+      {message && <p className="bankMessage" role="status">{message}</p>}
       {authRequired && <a href="/api/auth/google">Entrar ou reconectar Google</a>}
       {data && (
         <>
@@ -79,17 +101,10 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
             {" · Consulta: "}{dateLabel(data.fetchedAt)}
           </p>
           {data.warnings.map((warning) => <p className="financeWarning" role="status" key={warning}>{warning}</p>)}
+          <BankOverview data={data} visible={visible} />
           {!visible && <p className="financeHint">Valores ocultos. Use “Mostrar valores” para visualizar os dados consultados.</p>}
           {visible && (
             <>
-              <div className="financeCards">
-                {data.accounts.map((account) => (
-                  <div className="financeCard" key={account.id}>
-                    <span>{account.type === "CREDIT" ? "Saldo do cartão" : "Saldo da conta"} · {account.name}</span>
-                    <strong>{currency(account.balance, account.currency)}</strong>
-                  </div>
-                ))}
-              </div>
               <details>
                 <summary>Investimentos · {data.investments.length} posições</summary>
                 <div className="financeTable"><table>

@@ -98,7 +98,7 @@ async function loadSnapshot(month: string): Promise<BankSnapshot> {
     if (billsResult.status === "rejected") warnings.push("Faturas indisponíveis para " + name + ".");
     return {
       transactions: (movementResult.status === "fulfilled" ? movementResult.value : []).map((row): BankTransaction => ({
-        id: textValue(row.id), accountName: name, accountType: textValue(account.type),
+        id: textValue(row.id), accountId, balance: numberValue(row.balance), accountName: name, accountType: textValue(account.type),
         description: textValue(row.description), date: textValue(row.date),
         amount: numberValue(row.amount), currency: textValue(row.currencyCode, "BRL"),
         category: textValue(row.category, "Sem categoria"), status: textValue(row.status)
@@ -115,11 +115,13 @@ async function loadSnapshot(month: string): Promise<BankSnapshot> {
     status: textValue(item.status), month, warnings,
     accounts: accounts.map((row) => ({
       id: textValue(row.id), name: textValue(row.name), type: textValue(row.type),
-      balance: numberValue(row.balance), currency: textValue(row.currencyCode, "BRL")
+      balance: numberValue(row.balance), currency: textValue(row.currencyCode, "BRL"),
+      creditLimit: numberValue((row.creditData as RecordData | null)?.creditLimit),
+      availableCreditLimit: numberValue((row.creditData as RecordData | null)?.availableCreditLimit)
     })),
     investments: investments.filter((row) => row.status !== "TOTAL_WITHDRAWAL").map((row) => ({
       id: textValue(row.id), name: textValue(row.name), balance: numberValue(row.balance),
-      currency: textValue(row.currencyCode, "BRL"), status: textValue(row.status)
+      currency: textValue(row.currencyCode, "BRL"), status: textValue(row.status), type: textValue(row.type)
     })),
     bills: accountResults.flatMap((result) => result.bills).sort((a, b) => b.dueDate.localeCompare(a.dueDate)),
     transactions: accountResults.flatMap((result) => result.transactions).sort((a, b) => b.date.localeCompare(a.date))

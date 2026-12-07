@@ -305,3 +305,306 @@
   border: 1px solid var(--line);
   border-radius: 10px;
 }
+
+.bankOverview {
+  display: grid;
+  gap: 16px;
+}
+
+.bankOverviewGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bankOverviewCard {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.bankOverviewCard h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bankOverviewTotal {
+  display: block;
+  font-size: clamp(22px, 2vw, 30px);
+  overflow-wrap: anywhere;
+  letter-spacing: -0.03em;
+}
+
+.bankOverviewRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.bankOverviewRow span {
+  overflow-wrap: anywhere;
+}
+
+.bankCredit .bankOverviewTotal,
+.bankCredit .bankOverviewRow b {
+  color: #fb7185;
+}
+
+.bankInvestments .bankOverviewTotal,
+.bankInvestments .bankOverviewRow b {
+  color: #4ade80;
+}
+
+.bankOverview progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin-top: 8px;
+  accent-color: #fb7185;
+}
+
+.bankInvestments progress {
+  accent-color: #4ade80;
+}
+
+.bankOverview .financeHint {
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.bankBalanceChart svg {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  margin-top: 20px;
+  color: #fb7185;
+}
+
+.bankChartLabels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+@media (max-width: 1100px) {
+  .bankOverviewGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.millionPlan > .financeCards {
+  gap: 14px;
+}
+
+.millionPlan > .financeCards > .financeCard {
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), var(--panel));
+  gap: 10px;
+}
+
+.millionPlan > .financeCards strong {
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -0.03em;
+}
+
+.millionProjection {
+  max-height: 440px;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  scrollbar-gutter: stable;
+}
+
+.millionProjection table {
+  min-width: 580px;
+  font-variant-numeric: tabular-nums;
+}
+
+.millionProjection thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel-2);
+  color: var(--muted);
+  padding: 14px 18px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.millionProjection tbody :is(td, th) {
+  padding: 13px 18px;
+  border-color: var(--line);
+}
+
+.millionProjection tbody tr:hover {
+  background: rgba(167, 139, 250, 0.04);
+}
+
+.millionProjection .millionCurrent {
+  background: rgba(167, 139, 250, 0.08);
+}
+
+.millionProjection .millionReached {
+  background: rgba(74, 222, 128, 0.06);
+}
+
+.millionProjection tbody th {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.millionAge {
+  margin-right: 5px;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.millionWealth {
+  display: grid;
+  gap: 8px;
+  min-width: 160px;
+}
+
+.millionWealth strong {
+  color: #c4b5fd;
+  font-weight: 600;
+}
+
+.millionWealth progress {
+  height: 4px;
+  width: 100%;
+  max-width: 260px;
+  accent-color: #a78bfa;
+}
+
+.millionSettings {
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--panel-2);
+}
+
+.bankPanel {
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(139, 92, 246, 0.06), var(--panel));
+  padding: 20px;
+  margin-top: 6px;
+}
+
+.bankPanelTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bankPanelTitle h2 {
+  margin: 0;
+  font-size: clamp(18px, 2vw, 24px);
+  letter-spacing: -0.03em;
+}
+
+.bankPanelIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(167, 139, 250, 0.12);
+  color: #c4b5fd;
+}
+
+.bankPanel .bankRefreshButton {
+  border-color: rgba(167, 139, 250, 0.35);
+  background: rgba(139, 92, 246, 0.13);
+  color: #ddd6fe;
+}
+
+.bankToolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 6px 0;
+}
+
+.bankMonthPicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: #c4b5fd;
+}
+
+.bankMonthPicker label {
+  display: grid;
+  gap: 4px;
+}
+
+.bankMonthPicker label span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.bankPanel .bankMonthPicker select {
+  width: auto;
+  min-width: 80px;
+  min-height: 30px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  color-scheme: dark;
+}
+
+.bankMessage {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.06);
+  color: #fde68a;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .bankPanel {
+    padding: 14px;
+  }
+
+  .bankPanelHeader {
+    align-items: stretch;
+  }
+
+  .bankPanel .bankRefreshButton {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .bankMonthPicker {
+    width: 100%;
+  }
+}

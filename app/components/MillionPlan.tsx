@@ -95,18 +95,21 @@ export default function MillionPlan() {
       </p>}
       <p className="financeHint">A rentabilidade e os aportes futuros são hipóteses editáveis. Consulte os investimentos abaixo para atualizar o patrimônio inicial.</p>
       {visible && (
-        <div className="financeTable">
+        <div className="financeTable millionProjection">
           <table>
             <thead><tr><th>Idade</th><th>Aporte mensal do período</th><th>Patrimônio projetado</th></tr></thead>
             <tbody>{displayedRows.map((row, index) => (
-              <tr key={row.age}><th scope="row">{row.age} anos</th>
+              <tr className={index === 0 ? "millionCurrent" : row.balance >= 1000000 ? "millionReached" : ""} key={row.age}><th scope="row"><span className="millionAge">{row.age}</span> anos</th>
                 <td>{money.format(row.contribution)}</td>
-                <td>{money.format(row.balance)}{index === 0 ? " (atual informado)" : ""}</td></tr>
+                <td><div className="millionWealth">
+                  <strong>{money.format(row.balance)}</strong>
+                  <progress aria-label={`Progresso da meta aos ${row.age} anos`} max={1000000} value={Math.min(1000000, row.balance)} />
+                </div></td></tr>
             ))}</tbody>
           </table>
         </div>
       )}
-      {visible && <details>
+      {visible && <details className="millionSettings">
         <summary>Personalizar plano</summary>
         <p className="financeHint">Cada linha mostra o patrimônio na idade indicada e o aporte usado nos 12 meses seguintes. Após o sexto período, o último aporte continua na simulação.</p>
         <div className="financeFields">

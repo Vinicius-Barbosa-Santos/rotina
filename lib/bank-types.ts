@@ -1,14 +1,15 @@
 export type BankAccount = {
   id: string; name: string; type: string; balance: number | null; currency: string;
+  creditLimit?: number | null; availableCreditLimit?: number | null;
 };
 export type BankInvestment = {
-  id: string; name: string; balance: number | null; currency: string; status: string;
+  id: string; name: string; balance: number | null; currency: string; status: string; type?: string;
 };
 export type BankBill = {
   id: string; accountName: string; dueDate: string; amount: number | null; currency: string;
 };
 export type BankTransaction = {
-  id: string; accountName: string; accountType: string; description: string;
+  id: string; accountId?: string; balance?: number | null; accountName: string; accountType: string; description: string;
   date: string; amount: number | null; currency: string; category: string; status: string;
 };
 export type BankSnapshot = {
