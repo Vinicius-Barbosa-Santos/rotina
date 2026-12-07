@@ -153,6 +153,13 @@ export default function MillionPlan() {
           {visible ? "Ocultar valores" : "Mostrar valores"}
         </button>
       </div>
+      <div className="millionSelic" role="status">
+        <div><span>Selic de referência</span><strong>{marketRate.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% ao ano</strong></div>
+        <div><span>Data de referência</span><b>{rateDate}</b></div>
+        <p>{selicState === "loading" ? "Consultando Banco Central…" : selicState === "updated" ? "Consulta automática ativa" : "Atualização indisponível · última referência disponível"}</p>
+        <a href={benchmarkSource} target="_blank" rel="noreferrer">Banco Central ↗</a>
+        <small>{portfolio.annualRate !== null ? `A projeção usa a taxa estimada da carteira de ${rate.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% ao ano. A Selic participa das aplicações atreladas a ela; aplicações em CDI usam o CDI.` : "A projeção usa esta Selic como referência enquanto as taxas da carteira estiverem incompletas."}</small>
+      </div>
       <div className="financeCards">
         <div className="financeCard"><span>{bankBalance ? `Investimentos · ${bankBalance.basis}` : "Patrimônio manual"}</span><strong>{showMoney(currentBalance)}</strong></div>
         <div className="financeCard"><span>Seu aporte mensal</span><strong>{showMoney(monthlyContribution)}</strong></div>

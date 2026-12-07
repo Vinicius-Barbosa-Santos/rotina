@@ -1297,3 +1297,12 @@
 .investmentBox details { margin-top: 16px; font-size: 12px; }
 .investmentBox summary { cursor: pointer; }
 .investmentBox ul { padding-left: 18px; overflow-wrap: anywhere; }
+
+.millionSelic { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; padding: 16px 20px; margin: 16px 0; border: 1px solid #393354; border-radius: 14px; background: #19182b; }
+.millionSelic > div { display: grid; gap: 5px; }
+.millionSelic span, .millionSelic p, .millionSelic small { font-size: 12px; color: #a7b1c3; }
+.millionSelic strong { color: #c4b5fd; font-size: 22px; }
+.millionSelic b { font-size: 13px; }
+.millionSelic p { margin: 0; }
+.millionSelic a { font-size: 12px; color: #c4b5fd; }
+.millionSelic small { flex-basis: 100%; line-height: 1.5; }
