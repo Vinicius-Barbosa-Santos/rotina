@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { financeStorageKey, isFinanceData, money, summarizeFinance } from "@/lib/finance";
+import { investmentTotals } from "@/lib/bank-values";
 import type { BankSnapshot } from "@/lib/bank-types";
 import BankPanel from "./BankPanel";
 import { readStorageJson } from "@/lib/storage";
@@ -33,7 +34,7 @@ export default function MillionPlan() {
   const [visible, setVisible] = useState(false);
   const [ready, setReady] = useState(false);
   const [recordedBalance, setRecordedBalance] = useState<{ month: string; balance: number } | null>(null);
-  const [bankBalance, setBankBalance] = useState<{ amount: number; date: string } | null>(null);
+  const [bankBalance, setBankBalance] = useState<{ amount: number; date: string; basis: string } | null>(null);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -62,13 +63,16 @@ export default function MillionPlan() {
 
   const updateBankBalance = useCallback((snapshot: BankSnapshot | null) => {
     if (!snapshot || snapshot.warnings.some((warning) => /investimentos/i.test(warning))
-      || snapshot.investments.some((item) => item.currency !== "BRL" || item.balance === null
-        || !Number.isFinite(item.balance) || item.balance < 0)) {
+      || snapshot.investments.some((item) => item.currency !== "BRL")) {
       setBankBalance(null);
       return;
     }
-    const amount = snapshot.investments.reduce((sum, item) => sum + Math.round(item.balance! * 100), 0) / 100;
-    setBankBalance({ amount, date: snapshot.updatedAt ?? snapshot.fetchedAt });
+    const totals = investmentTotals(snapshot.investments);
+    if (totals.displayed === null || totals.displayed < 0) {
+      setBankBalance(null);
+      return;
+    }
+    setBankBalance({ amount: totals.displayed, date: snapshot.updatedAt ?? snapshot.fetchedAt, basis: totals.basis });
   }, []);
 
   const currentBalance = bankBalance?.amount ?? plan.balance;
@@ -101,7 +105,7 @@ export default function MillionPlan() {
         </button>
       </div>
       <div className="financeCards">
-        <div className="financeCard"><span>{bankBalance ? "Investimentos · Nubank" : "Patrimônio manual"}</span><strong>{showMoney(currentBalance)}</strong></div>
+        <div className="financeCard"><span>{bankBalance ? `Investimentos · ${bankBalance.basis}` : "Patrimônio manual"}</span><strong>{showMoney(currentBalance)}</strong></div>
         <div className="financeCard"><span>Aporte mensal inicial</span><strong>{showMoney(plan.contributions[0])}</strong></div>
         <div className="financeCard"><span>Meta patrimonial</span><strong>{showMoney(1000000)}</strong></div>
       </div>

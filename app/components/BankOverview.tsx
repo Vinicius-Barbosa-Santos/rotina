@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { Building2, CreditCard, TrendingUp } from "lucide-react";
 import type { BankSnapshot } from "@/lib/bank-types";
+import { investmentTotals } from "@/lib/bank-values";
 import { money } from "@/lib/finance";
 
 const investmentLabels: Record<string, string> = {
@@ -31,13 +32,14 @@ export default function BankOverview({ data, visible }: { data: BankSnapshot; vi
   const account = banks.find((item) => item.id === selectedAccount) ?? banks[0];
   const bankTotal = total(banks);
   const creditTotal = total(cards);
-  const investmentTotal = total(investments);
+  const investmentValues = investmentTotals(investments);
+  const investmentTotal = investmentValues.displayed;
   const foreignCurrency = [...data.accounts, ...data.investments].some((item) => item.currency !== "BRL");
 
   const groups = new Map<string, BalanceRow[]>();
   investments.forEach((item) => {
     const name = investmentLabels[item.type ?? ""] ?? "Outros";
-    groups.set(name, [...(groups.get(name) ?? []), item]);
+    groups.set(name, [...(groups.get(name) ?? []), { currency: item.currency, balance: investmentValues.basis === "bruto" ? item.grossBalance ?? null : item.balance }]);
   });
 
   const points = useMemo(() => {
@@ -97,9 +99,12 @@ export default function BankOverview({ data, visible }: { data: BankSnapshot; vi
           {!cards.length && <p className="financeHint">Nenhum cartão em reais disponível.</p>}
         </article>
         <article className="bankOverviewCard bankInvestments">
-          <h3><TrendingUp size={16} /> Investimentos</h3>
+          <h3><TrendingUp size={16} /> Investimentos · {investmentValues.basis}</h3>
           <strong className="bankOverviewTotal">{amount(investmentTotal, visible)}</strong>
           <p className="financeHint">{investments.length} posições em reais disponíveis</p>
+          {visible && investmentValues.net !== null && investmentValues.gross !== null && (
+            <p className="financeHint">Líquido informado {money.format(investmentValues.net)}</p>
+          )}
           {visible && [...groups].map(([name, rows]) => {
             const balance = total(rows);
             return (

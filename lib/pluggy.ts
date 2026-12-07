@@ -154,6 +154,7 @@ async function loadSnapshot(month: string): Promise<BankSnapshot> {
     })),
     investments: investments.filter((row) => row.status !== "TOTAL_WITHDRAWAL").map((row) => ({
       id: textValue(row.id), name: textValue(row.name), balance: numberValue(row.balance),
+      grossBalance: numberValue(row.amount), incomeTax: numberValue(row.taxes), financialTax: numberValue(row.taxes2),
       currency: textValue(row.currencyCode, "BRL"), status: textValue(row.status), type: textValue(row.type)
     })),
     bills: accountResults.flatMap((result) => result.bills).sort((a, b) => b.dueDate.localeCompare(a.dueDate)),

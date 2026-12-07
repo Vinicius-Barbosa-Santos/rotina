@@ -5,6 +5,7 @@ import BankFlow from "./BankFlow";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CalendarDays, RefreshCw, Landmark, CreditCard, ChevronDown } from "lucide-react";
 import { todayKey } from "@/lib/date";
+import { investmentTotals } from "@/lib/bank-values";
 import type { BankSnapshot } from "@/lib/bank-types";
 
 function currency(value: number | null, code = "BRL") {
@@ -92,9 +93,10 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
     onSnapshot?.(data);
   }, [data, onSnapshot]);
 
-  const investmentsComplete = data && !data.warnings.length
-    && data.investments.every((item) => item.balance !== null && item.currency === "BRL");
-  const investmentBalance = data?.investments.reduce((sum, item) => sum + (item.balance ?? 0), 0) ?? 0;
+  const investmentValues = investmentTotals(data?.investments ?? []);
+  const investmentsComplete = data && !data.warnings.length && investmentValues.displayed !== null
+    && data.investments.every((item) => item.currency === "BRL");
+  const investmentBalance = investmentValues.displayed ?? 0;
 
   const filteredInvestments = data?.investments.filter((item) =>
     item.name.toLocaleLowerCase("pt-BR").includes(assetSearch.toLocaleLowerCase("pt-BR"))) ?? [];
@@ -183,16 +185,16 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
               <div>
 
                 <div className="financeTable bankDataTable"><table>
-                  <thead><tr><th>Aplicação</th><th>Estado</th><th>Saldo líquido informado</th></tr></thead>
+                  <thead><tr><th>Aplicação</th><th>Estado</th><th>Valor bruto</th><th>Saldo líquido</th><th>IR informado</th><th>IOF informado</th></tr></thead>
                   <tbody>{filteredInvestments.map((item) => (
-                    <tr key={item.id}><th scope="row">{item.name}</th><td>{item.status}</td><td>{currency(item.balance, item.currency)}</td></tr>
+                    <tr key={item.id}><th scope="row">{item.name}</th><td>{item.status}</td><td>{currency(item.grossBalance ?? null, item.currency)}</td><td>{currency(item.balance, item.currency)}</td><td>{currency(item.incomeTax ?? null, item.currency)}</td><td>{currency(item.financialTax ?? null, item.currency)}</td></tr>
                   ))}</tbody>
                 </table></div>
                 {!filteredInvestments.length && <p className="bankEmpty">Nenhum investimento encontrado.</p>}
               </div>
               {onUseInvestmentBalance && investmentsComplete && data.investments.length > 0 && (
                 <button type="button" onClick={() => onUseInvestmentBalance(investmentBalance)}>
-                  Usar {currency(investmentBalance)} como patrimônio inicial do plano
+                  Usar {currency(investmentBalance)} como patrimônio inicial do plano ({investmentValues.basis})
                 </button>
               )}
               </> : <p className="bankEmpty">Mostre os valores para consultar seus ativos.</p>}
