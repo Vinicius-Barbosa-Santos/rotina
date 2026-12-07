@@ -10,14 +10,14 @@ import type { BankSnapshot } from "@/lib/bank-types";
 import BankPanel from "./BankPanel";
 import { readStorageJson } from "@/lib/storage";
 
-type Plan = { targetAge: number; targetBalance: number; balance: number };
-const storageKey = "rotina_million_plan_v2";
+type Plan = { monthlyContribution: number; targetBalance: number; balance: number };
+const storageKey = "rotina_million_plan_v3";
 const visibilityKey = "rotina_finance_visible";
-const defaults: Plan = { targetAge: 40, targetBalance: 1000000, balance: 38500 };
+const defaults: Plan = { monthlyContribution: 750, targetBalance: 1000000, balance: 38500 };
 function isPlan(value: unknown): value is Plan {
   if (!value || typeof value !== "object") return false;
   const plan = value as Plan;
-  return Number.isInteger(plan.targetAge) && plan.targetAge >= 30 && plan.targetAge <= 100
+  return Number.isFinite(plan.monthlyContribution) && plan.monthlyContribution >= 0 && plan.monthlyContribution <= 1e9
     && Number.isFinite(plan.targetBalance) && plan.targetBalance > 0 && plan.targetBalance <= 1e12
     && Number.isFinite(plan.balance) && plan.balance >= 0 && plan.balance <= 1e12;
 }
@@ -35,8 +35,9 @@ export default function MillionPlan() {
     if (isPlan(stored)) setPlan(stored);
     setVisible(readStorageJson<boolean>(visibilityKey, false) === true);
     if (!isPlan(stored)) {
-      const previous = readStorageJson<{ balance?: number }>("rotina_million_plan_v1", {});
-      if (Number.isFinite(previous.balance) && previous.balance! >= 0) setPlan({ ...defaults, balance: previous.balance! });
+      const previous = readStorageJson<{ balance?: number; targetBalance?: number }>("rotina_million_plan_v2",
+        readStorageJson<{ balance?: number }>("rotina_million_plan_v1", {}));
+      if (Number.isFinite(previous.balance) && previous.balance! >= 0) setPlan({ ...defaults, balance: previous.balance!, targetBalance: Number.isFinite(previous.targetBalance) && previous.targetBalance! > 0 ? previous.targetBalance! : defaults.targetBalance });
     }
     setReady(true);
   }, []);
@@ -70,15 +71,19 @@ export default function MillionPlan() {
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   const year = Number(today.slice(0, 4));
   const currentAge = year - 1997 - (today.slice(5) < "10-21" ? 1 : 0);
-  const yearsLeft = Math.max(0, plan.targetAge - currentAge);
-  const monthsLeft = yearsLeft * 12;
   const remainingGoal = Math.max(0, plan.targetBalance - currentBalance);
-  const monthlyContribution = monthsLeft ? Math.ceil(remainingGoal / monthsLeft * 100) / 100 : 0;
-  const displayedRows = Array.from({ length: yearsLeft + 1 }, (_, index) => ({
-    age: currentAge + index,
-    balance: currentBalance + monthlyContribution * index * 12,
-    contribution: monthlyContribution
-  }));
+  const monthlyContribution = plan.monthlyContribution;
+  const monthsLeft = remainingGoal === 0 ? 0 : monthlyContribution > 0 ? Math.ceil(remainingGoal / monthlyContribution) : null;
+  const yearsLeft = monthsLeft === null ? 0 : Math.ceil(monthsLeft / 12);
+  const displayedRows = Array.from({ length: Math.min(yearsLeft, 120) + 1 }, (_, index) => {
+    const months = Math.min(index * 12, monthsLeft ?? 0);
+    return {
+      age: currentAge + Math.floor(months / 12),
+      months: months % 12,
+      balance: currentBalance + monthlyContribution * months,
+      contribution: monthlyContribution
+    };
+  });
   const showMoney = (value: number) => visible ? money.format(value) : "••••••";
 
   if (!ready) return null;
@@ -99,7 +104,7 @@ export default function MillionPlan() {
       </div>
       <div className="financeCards">
         <div className="financeCard"><span>{bankBalance ? `Investimentos · ${bankBalance.basis}` : "Patrimônio manual"}</span><strong>{showMoney(currentBalance)}</strong></div>
-        <div className="financeCard"><span>Aporte mensal necessário</span><strong>{showMoney(monthlyContribution)}</strong></div>
+        <div className="financeCard"><span>Seu aporte mensal</span><strong>{showMoney(monthlyContribution)}</strong></div>
         <div className="financeCard"><span>Meta patrimonial</span><strong>{showMoney(plan.targetBalance)}</strong></div>
       </div>
       {bankBalance && <p className="financeHint">Saldo dos investimentos informado na origem em {new Date(bankBalance.date).toLocaleString("pt-BR")}.</p>}
@@ -110,11 +115,17 @@ export default function MillionPlan() {
       </div>}
       {visible && <p className="financeHint">
         Você tem {currentAge} anos. {remainingGoal === 0 ? "Sua meta já foi alcançada." : monthsLeft
-          ? `Para atingir ${money.format(plan.targetBalance)} aos ${plan.targetAge} anos, invista ${money.format(monthlyContribution)} por mês durante ${monthsLeft} meses.`
-          : "Escolha uma idade futura para calcular o aporte necessário."}
-        {" "}Cálculo sem rendimentos e sem ajuste pela inflação, com prazo aproximado em anos completos. Rendimentos futuros podem reduzir o aporte necessário.
+          ? `Investindo ${money.format(monthlyContribution)} por mês, você alcança ${money.format(plan.targetBalance)} em aproximadamente ${Math.floor(monthsLeft / 12)} anos e ${monthsLeft % 12} meses, por volta dos ${currentAge + Math.floor(monthsLeft / 12)} anos de idade.`
+          : "Informe um aporte mensal maior que zero para calcular o prazo."}
+        {" "}Cálculo sem rendimentos e sem ajuste pela inflação, com aportes mensais constantes. Rendimentos futuros podem reduzir o aporte necessário.
       </p>}
-      <p className="financeHint">O patrimônio é atualizado pela consulta bancária. O aporte é recalculado quando o saldo ou a meta mudam.</p>
+      <p className="financeHint">O patrimônio é atualizado pela consulta bancária. O prazo é recalculado quando você altera o aporte, a meta ou o patrimônio muda.</p>
+      {visible && <div className="financePanel">
+        <h3>Sua estratégia de aportes</h3>
+        <p>Separe {showMoney(monthlyContribution)} por mês para investir e acompanhe a evolução do patrimônio. Aumentar o aporte quando houver espaço no orçamento reduz o prazo.</p>
+        <p className="financeHint">Esta projeção usa somente seu patrimônio e seus aportes. Não presume uma rentabilidade futura. O prazo pode ser longo com o aporte atual.</p>
+        {monthsLeft !== null && monthsLeft > 1440 && <p className="financeHint">A meta ultrapassa 120 anos de aportes. A tabela mostra apenas os primeiros 120 anos.</p>}
+      </div>}
       {visible && (
         <div className="financeTable millionProjection">
           <table>
@@ -123,8 +134,8 @@ export default function MillionPlan() {
               const pct = row.balance > 0 ? Math.min(100, currentBalance / row.balance * 100) : 100;
               const remaining = Math.max(0, row.balance - currentBalance);
               return (
-                <tr className={index === 0 ? "millionCurrent" : remaining === 0 ? "millionReached" : ""} key={row.age}>
-                  <th scope="row"><span className="millionAge">{row.age}</span> anos</th>
+                <tr className={index === 0 ? "millionCurrent" : remaining === 0 ? "millionReached" : ""} key={index}>
+                  <th scope="row"><span className="millionAge">{row.age}</span> anos{row.months > 0 ? ` e ${row.months} meses` : ""}</th>
                   <td>{money.format(row.contribution)}</td>
                   <td><strong className="millionTarget">{money.format(row.balance)}</strong></td>
                   <td><div className="millionWealth">
@@ -143,8 +154,8 @@ export default function MillionPlan() {
         <div className="financeFields">
           <label>Quero ter (R$)<input type="number" min={0.01} max={1e12} step="0.01" value={plan.targetBalance}
             onChange={(event) => { if (event.currentTarget.validity.valid && event.currentTarget.value !== "") save({ ...plan, targetBalance: event.currentTarget.valueAsNumber }); }} /></label>
-          <label>Até qual idade?<input type="number" min={currentAge + 1} max={100} step={1} value={plan.targetAge}
-            onChange={(event) => { if (event.currentTarget.validity.valid && event.currentTarget.value !== "") save({ ...plan, targetAge: event.currentTarget.valueAsNumber }); }} /></label>
+          <label>Quanto posso investir por mês (R$)<input type="number" min={0} max={1e9} step="0.01" value={plan.monthlyContribution}
+            onChange={(event) => { if (event.currentTarget.validity.valid && event.currentTarget.value !== "") save({ ...plan, monthlyContribution: event.currentTarget.valueAsNumber }); }} /></label>
         </div>
       </details>}
       <BankPanel visible={visible} onSnapshot={updateBankBalance} onUseInvestmentBalance={(balance) => save({ ...plan, balance })}
