@@ -20,8 +20,9 @@ function dateLabel(value: string | null) {
   return Number.isNaN(date.getTime()) ? "Não informada" : date.toLocaleString("pt-BR");
 }
 
-export default function BankPanel({ visible, onUseInvestmentBalance, onImportRequested }: {
+export default function BankPanel({ visible, onUseInvestmentBalance, onImportRequested, onSnapshot }: {
   visible: boolean;
+  onSnapshot?: (snapshot: BankSnapshot | null) => void;
   onImportRequested?: (snapshot: BankSnapshot) => void;
   onUseInvestmentBalance?: (balance: number) => void;
 }) {
@@ -86,6 +87,10 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
       requestRef.current = null;
     };
   }, [refresh]);
+
+  useEffect(() => {
+    onSnapshot?.(data);
+  }, [data, onSnapshot]);
 
   const investmentsComplete = data && !data.warnings.length
     && data.investments.every((item) => item.balance !== null && item.currency === "BRL");

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { financeStorageKey, isFinanceData, money, summarizeFinance } from "@/lib/finance";
+import type { BankSnapshot } from "@/lib/bank-types";
 import BankPanel from "./BankPanel";
 import { readStorageJson } from "@/lib/storage";
 
@@ -32,6 +33,7 @@ export default function MillionPlan() {
   const [visible, setVisible] = useState(false);
   const [ready, setReady] = useState(false);
   const [recordedBalance, setRecordedBalance] = useState<{ month: string; balance: number } | null>(null);
+  const [bankBalance, setBankBalance] = useState<{ amount: number; date: string } | null>(null);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -58,8 +60,20 @@ export default function MillionPlan() {
     }
   }
 
+  const updateBankBalance = useCallback((snapshot: BankSnapshot | null) => {
+    if (!snapshot || snapshot.warnings.some((warning) => /investimentos/i.test(warning))
+      || snapshot.investments.some((item) => item.currency !== "BRL" || item.balance === null
+        || !Number.isFinite(item.balance) || item.balance < 0)) {
+      setBankBalance(null);
+      return;
+    }
+    const amount = snapshot.investments.reduce((sum, item) => sum + Math.round(item.balance! * 100), 0) / 100;
+    setBankBalance({ amount, date: snapshot.updatedAt ?? snapshot.fetchedAt });
+  }, []);
+
+  const currentBalance = bankBalance?.amount ?? plan.balance;
   const monthlyRate = Math.expm1(Math.log1p(plan.annualRate / 100) / 12);
-  let projected = plan.balance;
+  let projected = currentBalance;
   const rows = Array.from({ length: 51 }, (_, index) => {
     const contribution = plan.contributions[Math.min(index, plan.contributions.length - 1)];
     const row = { age: plan.age + index, balance: projected, contribution };
@@ -87,27 +101,41 @@ export default function MillionPlan() {
         </button>
       </div>
       <div className="financeCards">
-        <div className="financeCard"><span>Patrimônio informado</span><strong>{showMoney(plan.balance)}</strong></div>
+        <div className="financeCard"><span>{bankBalance ? "Investimentos · Nubank" : "Patrimônio manual"}</span><strong>{showMoney(currentBalance)}</strong></div>
         <div className="financeCard"><span>Aporte mensal inicial</span><strong>{showMoney(plan.contributions[0])}</strong></div>
         <div className="financeCard"><span>Meta patrimonial</span><strong>{showMoney(1000000)}</strong></div>
       </div>
+      {bankBalance && <p className="financeHint">Saldo dos investimentos informado na origem em {new Date(bankBalance.date).toLocaleString("pt-BR")}.</p>}
+      {visible && <div className="millionOverallProgress">
+        <div><span>Progresso até o milhão</span><strong>{Math.min(100, currentBalance / 1000000 * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</strong></div>
+        <progress aria-label="Progresso real até um milhão de reais" max={1000000} value={Math.min(1000000, currentBalance)} />
+        <small>Faltam {money.format(Math.max(0, 1000000 - currentBalance))}</small>
+      </div>}
       {visible && <p className="financeHint">
         {reached ? `Nesta simulação, a meta é alcançada aos ${reached.age} anos.` : "A meta fica além dos 50 anos simulados."}
         {" "}Taxa líquida hipotética de {plan.annualRate}% ao ano, aportes no fim do mês e valores nominais.
       </p>}
-      <p className="financeHint">A rentabilidade e os aportes futuros são hipóteses editáveis. Consulte os investimentos abaixo para atualizar o patrimônio inicial.</p>
+      <p className="financeHint">A consulta bancária atualiza automaticamente a base da projeção. Aportes futuros e rentabilidade são hipóteses editáveis. Cada nível compara o saldo disponível com o patrimônio projetado para aquela idade.</p>
       {visible && (
         <div className="financeTable millionProjection">
           <table>
-            <thead><tr><th>Idade</th><th>Aporte mensal do período</th><th>Patrimônio projetado</th></tr></thead>
-            <tbody>{displayedRows.map((row, index) => (
-              <tr className={index === 0 ? "millionCurrent" : row.balance >= 1000000 ? "millionReached" : ""} key={row.age}><th scope="row"><span className="millionAge">{row.age}</span> anos</th>
-                <td>{money.format(row.contribution)}</td>
-                <td><div className="millionWealth">
-                  <strong>{money.format(row.balance)}</strong>
-                  <progress aria-label={`Progresso da meta aos ${row.age} anos`} max={1000000} value={Math.min(1000000, row.balance)} />
-                </div></td></tr>
-            ))}</tbody>
+            <thead><tr><th>Idade</th><th>Aporte mensal do período</th><th>Patrimônio projetado</th><th>Progresso real do nível</th></tr></thead>
+            <tbody>{displayedRows.map((row, index) => {
+              const pct = row.balance > 0 ? Math.min(100, currentBalance / row.balance * 100) : 100;
+              const remaining = Math.max(0, row.balance - currentBalance);
+              return (
+                <tr className={index === 0 ? "millionCurrent" : remaining === 0 ? "millionReached" : ""} key={row.age}>
+                  <th scope="row"><span className="millionAge">{row.age}</span> anos</th>
+                  <td>{money.format(row.contribution)}</td>
+                  <td><strong className="millionTarget">{money.format(row.balance)}</strong></td>
+                  <td><div className="millionWealth">
+                    <span className="millionLevelLabel"><strong>{pct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</strong>
+                      <small>{remaining === 0 ? "Alcançado" : `Faltam ${money.format(remaining)}`}</small></span>
+                    <progress aria-label={`Progresso real do nível de ${row.age} anos`} max={100} value={pct} />
+                  </div></td>
+                </tr>
+              );
+            })}</tbody>
           </table>
         </div>
       )}
@@ -117,7 +145,7 @@ export default function MillionPlan() {
         <div className="financeFields">
           {([
             ["age", "Idade atual", 18, 80, 1],
-            ["balance", "Patrimônio inicial (R$)", 0, 1e12, 0.01],
+            ["balance", "Patrimônio manual de referência (R$)", 0, 1e12, 0.01],
             ["annualRate", "Retorno líquido hipotético (% ao ano)", 0, 30, 0.1]
           ] as const).map(([key, label, min, max, step]) => (
             <label key={key}>{label}<input type="number" min={min} max={max} step={step}
@@ -142,7 +170,7 @@ export default function MillionPlan() {
           if (recordedBalance.balance >= 0) save({ ...plan, balance: recordedBalance.balance });
         }}>Usar patrimônio registrado em {recordedBalance.month}</button>}
       </details>}
-      <BankPanel visible={visible} onUseInvestmentBalance={(balance) => save({ ...plan, balance })}
+      <BankPanel visible={visible} onSnapshot={updateBankBalance} onUseInvestmentBalance={(balance) => save({ ...plan, balance })}
         onImportRequested={(snapshot) => router.push("/controle-financeiro?importar=" + encodeURIComponent(snapshot.month))} />
       <Link className="millionFinanceLink" href="/controle-financeiro">Abrir controle financeiro <span aria-hidden>→</span></Link>
       {message && <p role="status">{message}</p>}
