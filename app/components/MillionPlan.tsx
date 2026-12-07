@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
+import { projectWealth, benchmarkRate, benchmarkDate, benchmarkSource } from "@/lib/wealth-projection";
 import { money } from "@/lib/finance";
 import { investmentTotals } from "@/lib/bank-values";
 import type { BankSnapshot } from "@/lib/bank-types";
@@ -73,15 +74,14 @@ export default function MillionPlan() {
   const currentAge = year - 1997 - (today.slice(5) < "10-21" ? 1 : 0);
   const remainingGoal = Math.max(0, plan.targetBalance - currentBalance);
   const monthlyContribution = plan.monthlyContribution;
-  const monthsLeft = remainingGoal === 0 ? 0 : monthlyContribution > 0 ? Math.ceil(remainingGoal / monthlyContribution) : null;
-  const yearsLeft = monthsLeft === null ? 0 : Math.ceil(monthsLeft / 12);
-  const displayedRows = Array.from({ length: Math.min(yearsLeft, 120) + 1 }, (_, index) => {
-    const months = Math.min(index * 12, monthsLeft ?? 0);
+  const projection = projectWealth(currentBalance, monthlyContribution, plan.targetBalance, benchmarkRate);
+  const monthsLeft = projection.months;
+  const horizon = monthsLeft ?? projection.balances.length - 1;
+  const displayedRows = Array.from({ length: Math.ceil(horizon / 12) + 1 }, (_, index) => {
+    const months = Math.min(index * 12, horizon);
     return {
-      age: currentAge + Math.floor(months / 12),
-      months: months % 12,
-      balance: currentBalance + monthlyContribution * months,
-      contribution: monthlyContribution
+      age: currentAge + Math.floor(months / 12), months: months % 12,
+      balance: projection.balances[months], contribution: monthlyContribution
     };
   });
   const showMoney = (value: number) => visible ? money.format(value) : "••••••";
@@ -116,15 +116,21 @@ export default function MillionPlan() {
       {visible && <p className="financeHint">
         Você tem {currentAge} anos. {remainingGoal === 0 ? "Sua meta já foi alcançada." : monthsLeft
           ? `Investindo ${money.format(monthlyContribution)} por mês, você alcança ${money.format(plan.targetBalance)} em aproximadamente ${Math.floor(monthsLeft / 12)} anos e ${monthsLeft % 12} meses, por volta dos ${currentAge + Math.floor(monthsLeft / 12)} anos de idade.`
-          : "Informe um aporte mensal maior que zero para calcular o prazo."}
-        {" "}Cálculo sem rendimentos e sem ajuste pela inflação, com aportes mensais constantes. Rendimentos futuros podem reduzir o aporte necessário.
+          : "A meta não foi alcançada nos 120 anos simulados. Experimente aumentar o aporte."}
+        {" "}Juros compostos mensais, rendimentos reinvestidos e aportes no fim do mês. Valores brutos e nominais, sem descontar impostos, taxas ou inflação.
       </p>}
       <p className="financeHint">O patrimônio é atualizado pela consulta bancária. O prazo é recalculado quando você altera o aporte, a meta ou o patrimônio muda.</p>
       {visible && <div className="financePanel">
         <h3>Sua estratégia de aportes</h3>
         <p>Separe {showMoney(monthlyContribution)} por mês para investir e acompanhe a evolução do patrimônio. Aumentar o aporte quando houver espaço no orçamento reduz o prazo.</p>
-        <p className="financeHint">Esta projeção usa somente seu patrimônio e seus aportes. Não presume uma rentabilidade futura. O prazo pode ser longo com o aporte atual.</p>
-        {monthsLeft !== null && monthsLeft > 1440 && <p className="financeHint">A meta ultrapassa 120 anos de aportes. A tabela mostra apenas os primeiros 120 anos.</p>}
+        <p className="financeHint">Cenário de referência com Selic de {benchmarkRate.toLocaleString("pt-BR")}% ao ano, consultada em {benchmarkDate}. A Selic é uma referência de mercado e não a rentabilidade medida da sua carteira. Manter essa taxa em todo o prazo é uma hipótese; os juros podem cair.</p>
+        <a href={benchmarkSource} target="_blank" rel="noreferrer">Fonte da taxa · Banco Central</a>
+        <h4>Comparação de cenários</h4>
+        <p className="financeHint">As taxas de 8% e 10% são hipóteses para comparar prazos. Todos os cenários são brutos, sem inflação e sem garantia de retorno.</p>
+        <ul>{[8, 10, benchmarkRate].map((rate) => {
+          const result = projectWealth(currentBalance, monthlyContribution, plan.targetBalance, rate);
+          return <li key={rate}>{rate.toLocaleString("pt-BR")}% ao ano · {result.months === null ? "Meta fora do horizonte simulado" : `${Math.floor(result.months / 12)} anos e ${result.months % 12} meses · idade aproximada de ${currentAge + Math.floor(result.months / 12)} anos`}</li>;
+        })}</ul>
       </div>}
       {visible && (
         <div className="financeTable millionProjection">
