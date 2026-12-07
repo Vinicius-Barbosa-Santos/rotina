@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import BankPanel from "../components/BankPanel";
 import { ArrowLeft, Download, Plus, Trash2, Upload } from "lucide-react";
 import { todayKey } from "@/lib/date";
 import { readStorageJson } from "@/lib/storage";
@@ -120,6 +121,7 @@ function download(name: string, content: string, type: string) {
 }
 
 export default function FinancePage() {
+  const [bankVisible, setBankVisible] = useState(false);
   const [data, setData] = useState<FinanceData | null>(null);
   const [month, setMonth] = useState("");
   const [monthInput, setMonthInput] = useState("");
@@ -198,6 +200,13 @@ export default function FinancePage() {
           }} />
         </label>
       </header>
+
+      <section className="financePanel">
+        <button type="button" aria-pressed={bankVisible} onClick={() => setBankVisible((value) => !value)}>
+          {bankVisible ? "Ocultar valores bancários" : "Mostrar valores bancários"}
+        </button>
+        <BankPanel visible={bankVisible} />
+      </section>
 
       {!savedMonth && (
         <div className="financeHeading financePanel">

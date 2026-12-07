@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 
-const calendarScope = "https://www.googleapis.com/auth/calendar.events";
+const calendarScope = "https://www.googleapis.com/auth/calendar.events openid email";
 
 export async function GET(request: Request) {
   const clientId = process.env.GOOGLE_CLIENT_ID;

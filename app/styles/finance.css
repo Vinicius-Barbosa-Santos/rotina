@@ -240,3 +240,68 @@
     grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto;
   }
 }
+
+.millionPlan {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.millionPlan button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.millionPlan a {
+  color: var(--green);
+}
+
+.millionPlan summary {
+  cursor: pointer;
+}
+
+.millionPlan .financeFields {
+  margin: 12px 0;
+}
+
+.millionPlan label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.millionPlan input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--panel-2);
+}
+
+.bankPanel {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.bankPanel input {
+  max-width: 220px;
+}
+
+.bankPanel .financeCard {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}

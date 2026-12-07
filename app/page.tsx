@@ -53,6 +53,7 @@ import type {
   TelegramReportPeriod,
   TelegramRoutineReport
 } from "@/lib/types";
+import MillionPlan from "./components/MillionPlan";
 import AgendaPanel from "./components/AgendaPanel";
 import ManualMeetingsCard from "./components/ManualMeetingsCard";
 import LearningProgressPanel from "./components/LearningProgressPanel";
@@ -1393,6 +1394,8 @@ export default function HomePage() {
               <span style={{ width: `${totals.pct}%` }} />
             </div>
           </div>
+
+          <MillionPlan />
 
           {!isTodayProgressDay && <WeekendFlowPanel stacks={profileStacks} />}
 

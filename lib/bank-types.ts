@@ -1,0 +1,18 @@
+export type BankAccount = {
+  id: string; name: string; type: string; balance: number | null; currency: string;
+};
+export type BankInvestment = {
+  id: string; name: string; balance: number | null; currency: string; status: string;
+};
+export type BankBill = {
+  id: string; accountName: string; dueDate: string; amount: number | null; currency: string;
+};
+export type BankTransaction = {
+  id: string; accountName: string; accountType: string; description: string;
+  date: string; amount: number | null; currency: string; category: string; status: string;
+};
+export type BankSnapshot = {
+  fetchedAt: string; updatedAt: string | null; status: string; month: string;
+  accounts: BankAccount[]; investments: BankInvestment[];
+  bills: BankBill[]; transactions: BankTransaction[]; warnings: string[];
+};
