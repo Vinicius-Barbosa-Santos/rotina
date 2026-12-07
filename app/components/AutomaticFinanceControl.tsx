@@ -123,11 +123,20 @@ export default function AutomaticFinanceControl({ month, visible, snapshot, onMo
               </div>
               <div className="cashFlowCategoryRows">
                 {visible ? rows.map((row, index) => (
-                  <div className="cashFlowCategoryRow" key={row.name}>
-                    <div><span>{row.name}</span><b>{money.format(row.amount)}</b></div>
+                  <details className="cashFlowCategoryRow" key={row.name}>
+                    <summary><span>{row.name}</span><b>{money.format(row.amount)}</b></summary>
                     <progress aria-label={title + " em " + row.name} max={Math.max(total, 1)} value={row.amount}
                       style={{ "--category-color": ["#fb5275", "#a78bfa", "#818cf8", "#fb7185", "#fbbf24", "#34d399", "#60a5fa"][index % 7] } as import("react").CSSProperties} />
-                  </div>
+                    <ul className="cashFlowExpenseItems">
+                      {report.entries.filter((entry) => entry.direction === "expenses" && entry.category === row.name && entry.confirmed === !future)
+                        .sort((a, b) => b.date.localeCompare(a.date) || a.sourceId.localeCompare(b.sourceId))
+                        .map((entry) => <li key={entry.sourceId}>
+                          <div><time dateTime={entry.date}>{entry.date.split("-").reverse().join("/")}</time>
+                            <span>{entry.description}</span><small>{entry.accountType === "CREDIT" ? "Compra no cartão" : "Saída da conta"}</small></div>
+                          <b>{money.format(entry.amount)}</b>
+                        </li>)}
+                    </ul>
+                  </details>
                 )) : <p className="financeHint">Valores ocultos.</p>}
                 {visible && rows.length === 0 && <p className="financeHint">Nenhuma despesa {future ? "pendente" : "confirmada"} retornada para este período.</p>}
               </div>

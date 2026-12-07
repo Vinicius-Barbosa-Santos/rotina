@@ -10,10 +10,11 @@ export function monthlyBankReport(snapshot: BankSnapshot, month: string, savedMo
     transactions: snapshot.transactions.filter((row) => row.status === "PENDING")
       .map((row) => ({ ...row, status: "POSTED" }))
   });
+  const postedIds = new Set(confirmed.map((row) => row.sourceId));
   const saved = new Map((savedMonth?.bankMovements ?? []).map((entry) => [entry.sourceId, entry]));
   const ignored = new Set(savedMonth?.ignoredBankIds ?? []);
   const all = [...confirmed, ...pending].filter((row) => !ignored.has(row.sourceId)).map((row) => ({
-    ...row, direction: saved.get(row.sourceId)?.kind ?? row.direction, category: saved.get(row.sourceId)?.category ?? row.category
+    ...row, confirmed: postedIds.has(row.sourceId), direction: saved.get(row.sourceId)?.kind ?? row.direction, category: saved.get(row.sourceId)?.category ?? row.category
   }));
   const sum = (kind: string) => all.filter((row) => row.direction === kind)
     .reduce((value, row) => value + Math.round(row.amount * 100), 0) / 100;

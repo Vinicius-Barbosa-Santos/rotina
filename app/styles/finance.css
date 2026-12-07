@@ -1157,7 +1157,7 @@
   padding: 20px 22px;
 }
 
-.cashFlowCategoryRow > div {
+.cashFlowCategoryRow > summary {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1279,3 +1279,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.cashFlowCategoryRow > summary { cursor: pointer; }
+.cashFlowCategoryRow > summary span::before { content: "▸"; margin-right: 8px; }
+.cashFlowCategoryRow[open] > summary span::before { content: "▾"; }
+.cashFlowExpenseItems { list-style: none; padding: 0; margin: 12px 0 0; }
+.cashFlowExpenseItems li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; border-top: 1px solid #292d3a; }
+.cashFlowExpenseItems li > div { display: grid; gap: 5px; min-width: 0; font-size: 12px; }
+.cashFlowExpenseItems span { overflow-wrap: anywhere; }
+.cashFlowExpenseItems time, .cashFlowExpenseItems small { color: #9ca9bd; font-size: 11px; }

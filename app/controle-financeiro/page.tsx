@@ -269,31 +269,9 @@ export default function FinancePage() {
           <button type="button" onClick={() => update({})}>Salvar mês</button>
         </div>
       )}
-      <section className="financeCards" aria-label="Resumo do mês">
-        {[
-          ["Receitas", summary.income, `Previsto ${money.format(summary.plannedIncome)}`],
-          ["Despesas", summary.expenses, `Previsto ${money.format(summary.plannedExpenses)}`],
-          ["Saldo antes dos aportes", summary.beforeContributions, ""],
-          ["Aportes", summary.contributions, `Previsto ${money.format(selected.plannedContribution)}`],
-          ["Disponível no orçamento", summary.free, `Previsto ${money.format(summary.plannedFree)}`],
-          ["Resgates de investimentos", summary.withdrawals, ""],
-          ["Pagamentos de fatura", summary.cardPayments, "Compras do cartão são despesas na data do lançamento"],
-          ["Estornos", summary.refunds, ""],
-          ["Entradas na conta", summary.cashIn, "Movimentações bancárias importadas"],
-          ["Saídas da conta", summary.cashOut, "Inclui aportes e pagamentos de fatura"],
-          ["Saldo da conta informado", selected.bankBalance ?? Number.NaN, selected.bankBalanceUpdatedAt ? `Atualizado em ${new Date(selected.bankBalanceUpdatedAt).toLocaleString("pt-BR")}` : "Importe o mês atual para consultar"],
-          ["Patrimônio investido", summary.portfolio, data.goal ? `Faltam ${money.format(Math.max(0, data.goal - summary.portfolio))} para a meta` : ""]
-        ].map(([label, value, hint]) => (
-          <div className="financePanel financeCard" key={label}>
-            <span>{label}</span><strong className={Number(value) < 0 ? "financeWarning" : ""}>{Number.isFinite(Number(value)) ? money.format(Number(value)) : "Não informado"}</strong>
-            {hint && <small>{hint}</small>}
-          </div>
-        ))}
-      </section>
       {summary.reviewAmount > 0 && <p className="bankMessage" role="status">
         Há {money.format(summary.reviewAmount)} em movimentações a revisar. Classifique-as na prévia de importação para completar receitas, despesas e investimentos.
       </p>}
-      <p className="financeHint">Receitas e despesas consideram os lançamentos classificados. Resgates entram no disponível do orçamento, aportes saem dele e pagamentos de fatura aparecem no fluxo da conta. O saldo informado pelo banco é a posição da conta na última atualização.</p>
       {(summary.free < 0 || summary.plannedFree < 0 || summary.expenseDifference > 0) && (
         <div className="financePanel financeWarning" role="status">
           {summary.plannedFree < 0 && <p>O orçamento previsto fecha com saldo negativo.</p>}
