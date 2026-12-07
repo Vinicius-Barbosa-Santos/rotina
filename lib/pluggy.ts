@@ -15,29 +15,62 @@ export function isPluggyConfigured() {
   return Boolean(process.env.PLUGGY_CLIENT_ID && process.env.PLUGGY_CLIENT_SECRET && process.env.PLUGGY_ITEM_ID);
 }
 
+export class PluggyError extends Error {
+  constructor(message: string, public readonly code: string) {
+    super(message);
+    this.name = "PluggyError";
+  }
+}
+
+async function requestPluggy(path: string, options: RequestInit, stage: string) {
+  try {
+    return await fetch(apiOrigin + path, {
+      ...options, cache: "no-store", signal: AbortSignal.timeout(12000)
+    });
+  } catch (error) {
+    const timedOut = error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
+    throw new PluggyError(
+      timedOut
+        ? `A Pluggy demorou para responder durante ${stage}. Tente novamente.`
+        : `O servidor não conseguiu acessar a Pluggy durante ${stage}. Verifique a rede do servidor.`,
+      timedOut ? "PLUGGY_TIMEOUT" : "PLUGGY_NETWORK"
+    );
+  }
+}
+
 async function apiKey() {
   if (auth && auth.expiresAt > Date.now()) return auth.key;
-  const response = await fetch(apiOrigin + "/auth", {
+  const response = await requestPluggy("/auth", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ clientId: process.env.PLUGGY_CLIENT_ID, clientSecret: process.env.PLUGGY_CLIENT_SECRET }),
-    cache: "no-store", signal: AbortSignal.timeout(12000)
-  });
-  if (!response.ok) throw new Error("A Pluggy recusou a autenticação. Confira as credenciais da aplicação.");
+    body: JSON.stringify({ clientId: process.env.PLUGGY_CLIENT_ID?.trim(), clientSecret: process.env.PLUGGY_CLIENT_SECRET?.trim() }),
+  }, "a autenticação");
+  if (!response.ok) throw new PluggyError(
+    `A Pluggy recusou a autenticação (HTTP ${response.status}). Confira PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET na Vercel e publique novamente.`,
+    "PLUGGY_AUTH"
+  );
   const data = await response.json() as { apiKey?: string };
-  if (!data.apiKey) throw new Error("A Pluggy retornou uma autenticação inválida.");
+  if (!data.apiKey) throw new PluggyError("A Pluggy retornou uma autenticação inválida.", "PLUGGY_AUTH_RESPONSE");
   auth = { key: data.apiKey, expiresAt: Date.now() + 90 * 60 * 1000 };
   return auth.key;
 }
 
 async function get<T>(path: string): Promise<T> {
-  const response = await fetch(apiOrigin + path, {
-    headers: { "X-API-KEY": await apiKey() },
-    cache: "no-store", signal: AbortSignal.timeout(12000)
-  });
+  const response = await requestPluggy(path, {
+    headers: { "X-API-KEY": await apiKey() }
+  }, "a consulta bancária");
   if (!response.ok) {
     if (response.status === 401) auth = undefined;
-    throw new Error("Não foi possível ler os dados da Pluggy. Confira a conexão no Meu Pluggy e tente novamente.");
+    if (response.status === 404 && path.startsWith("/items/")) {
+      throw new PluggyError("Conexão não encontrada (HTTP 404). Confira PLUGGY_ITEM_ID e se ele pertence à mesma aplicação das credenciais.", "PLUGGY_ITEM_NOT_FOUND");
+    }
+    if (response.status === 403) {
+      throw new PluggyError("A Pluggy negou acesso aos dados (HTTP 403). Confira a autorização da conexão MeuPluggy nesta aplicação.", "PLUGGY_FORBIDDEN");
+    }
+    if (response.status === 429) {
+      throw new PluggyError("O limite de consultas da Pluggy foi atingido. Aguarde antes de tentar novamente.", "PLUGGY_RATE_LIMIT");
+    }
+    throw new PluggyError(`Falha na leitura da Pluggy (HTTP ${response.status}). Confira a conexão no Meu Pluggy.`, "PLUGGY_READ");
   }
   return response.json() as Promise<T>;
 }
@@ -77,7 +110,7 @@ async function transactions(accountId: string, month: string) {
 }
 
 async function loadSnapshot(month: string): Promise<BankSnapshot> {
-  const itemId = process.env.PLUGGY_ITEM_ID!;
+  const itemId = process.env.PLUGGY_ITEM_ID!.trim();
   const warnings: string[] = [];
   const [item, accounts] = await Promise.all([
     get<RecordData>("/items/" + encodeURIComponent(itemId)),

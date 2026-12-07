@@ -608,3 +608,108 @@
     width: 100%;
   }
 }
+
+.bankTabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-2);
+  padding: 6px 0 12px;
+}
+
+.bankPanel .bankTabs button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  padding: 9px 18px;
+  font-weight: 600;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+.bankPanel .bankTabs button.active {
+  border-color: rgba(167, 139, 250, 0.3);
+  background: rgba(139, 92, 246, 0.14);
+  color: #ddd6fe;
+}
+
+.bankFlow,
+.bankAssets {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.bankViewHeading h3 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+.bankFilters {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(180px, 2fr) minmax(140px, 1fr);
+  gap: 12px;
+}
+
+.bankPanel :is(.bankFilters, .bankAssetSearch) :is(input, select) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  color-scheme: dark;
+}
+
+.bankAssetSearch {
+  max-width: 400px;
+}
+
+.bankDataTable {
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  max-height: 480px;
+}
+
+.bankDataTable thead th {
+  position: sticky;
+  top: 0;
+  background: var(--panel-2);
+  z-index: 1;
+  color: var(--muted);
+}
+
+.bankDataTable :is(td, th) {
+  padding: 13px 16px;
+}
+
+.bankDataTable tbody th {
+  font-weight: 500;
+}
+
+.bankIncoming {
+  color: #4ade80;
+}
+
+.bankOutgoing {
+  color: #fb7185;
+}
+
+.bankEmpty {
+  padding: 24px 16px;
+  border: 1px dashed var(--line-2);
+  border-radius: 12px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .bankFilters {
+    grid-template-columns: 1fr;
+  }
+}

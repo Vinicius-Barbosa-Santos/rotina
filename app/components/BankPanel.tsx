@@ -1,7 +1,8 @@
 "use client";
 
 import BankOverview from "./BankOverview";
-import { useState } from "react";
+import BankFlow from "./BankFlow";
+import { useId, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, RefreshCw, Landmark } from "lucide-react";
 import { todayKey } from "@/lib/date";
@@ -23,6 +24,9 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
   visible: boolean;
   onUseInvestmentBalance?: (balance: number) => void;
 }) {
+  const tabsId = useId();
+  const [activeTab, setActiveTab] = useState("overview");
+  const [assetSearch, setAssetSearch] = useState("");
   const [month, setMonth] = useState(() => todayKey().slice(0, 7));
   const [data, setData] = useState<BankSnapshot | null>(null);
   const [loading, setLoading] = useState(false);
@@ -54,6 +58,9 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
     && data.investments.every((item) => item.balance !== null && item.currency === "BRL");
   const investmentBalance = data?.investments.reduce((sum, item) => sum + (item.balance ?? 0), 0) ?? 0;
 
+  const filteredInvestments = data?.investments.filter((item) =>
+    item.name.toLocaleLowerCase("pt-BR").includes(assetSearch.toLocaleLowerCase("pt-BR"))) ?? [];
+
   return (
     <section className="bankPanel" aria-labelledby={onUseInvestmentBalance ? "bank-home-title" : "bank-detail-title"}>
       <div className="financeHeading bankPanelHeader">
@@ -65,6 +72,28 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
           <RefreshCw size={16} aria-hidden />
           {loading ? "Consultando…" : "Consultar dados bancários"}
         </button>
+      </div>
+      <div className="bankTabs" role="tablist" aria-label="Visões financeiras">
+        {[["overview", "Overview"], ["flow", "Fluxo"], ["assets", "Ativos"]].map(([key, label]) => (
+          <button type="button" role="tab" id={tabsId + "-" + key}
+            aria-controls={tabsId + "-panel"} aria-selected={activeTab === key} tabIndex={activeTab === key ? 0 : -1}
+            className={activeTab === key ? "active" : ""} key={key} onClick={() => setActiveTab(key)}
+            onKeyDown={(event) => {
+              const buttons = Array.from(event.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+              const index = buttons.indexOf(event.currentTarget);
+              let target: number;
+              switch (event.key) {
+                case "ArrowRight": target = (index + 1) % buttons.length; break;
+                case "ArrowLeft": target = (index - 1 + buttons.length) % buttons.length; break;
+                case "Home": target = 0; break;
+                case "End": target = buttons.length - 1; break;
+                default: return;
+              }
+              event.preventDefault();
+              buttons[target].focus();
+              buttons[target].click();
+            }}>{label}</button>
+        ))}
       </div>
       <div className="bankToolbar">
         <div className="bankMonthPicker">
@@ -94,6 +123,8 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
       </div>
       {message && <p className="bankMessage" role="status">{message}</p>}
       {authRequired && <a href="/api/auth/google">Entrar ou reconectar Google</a>}
+      <div id={tabsId + "-panel"} role="tabpanel" aria-labelledby={tabsId + "-" + activeTab}>
+      {!data && <p className="bankEmpty">{loading ? "Consultando dados…" : "Consulte os dados bancários para abrir esta visão."}</p>}
       {data && (
         <>
           <p className="financeHint">
@@ -101,25 +132,36 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
             {" · Consulta: "}{dateLabel(data.fetchedAt)}
           </p>
           {data.warnings.map((warning) => <p className="financeWarning" role="status" key={warning}>{warning}</p>)}
-          <BankOverview data={data} visible={visible} />
+          {activeTab === "overview" && <BankOverview data={data} visible={visible} />}
+          {activeTab === "flow" && <BankFlow data={data} visible={visible} />}
           {!visible && <p className="financeHint">Valores ocultos. Use “Mostrar valores” para visualizar os dados consultados.</p>}
-          {visible && (
-            <>
-              <details>
-                <summary>Investimentos · {data.investments.length} posições</summary>
-                <div className="financeTable"><table>
+          {activeTab === "assets" && (
+            <section className="bankAssets">
+              <div className="bankViewHeading"><h3>Ativos</h3><p className="financeHint">{data.investments.length} posições disponíveis na consulta</p></div>
+              <label className="bankAssetSearch">Buscar aplicação
+                <input type="search" placeholder="Nome do investimento" value={assetSearch} onChange={(event) => setAssetSearch(event.target.value)} />
+              </label>
+              {visible ? <>
+              <div>
+
+                <div className="financeTable bankDataTable"><table>
                   <thead><tr><th>Aplicação</th><th>Estado</th><th>Saldo líquido informado</th></tr></thead>
-                  <tbody>{data.investments.map((item) => (
+                  <tbody>{filteredInvestments.map((item) => (
                     <tr key={item.id}><th scope="row">{item.name}</th><td>{item.status}</td><td>{currency(item.balance, item.currency)}</td></tr>
                   ))}</tbody>
                 </table></div>
-                {!data.investments.length && <p>Nenhum investimento disponível nesta consulta.</p>}
-              </details>
+                {!filteredInvestments.length && <p className="bankEmpty">Nenhum investimento encontrado.</p>}
+              </div>
               {onUseInvestmentBalance && investmentsComplete && data.investments.length > 0 && (
                 <button type="button" onClick={() => onUseInvestmentBalance(investmentBalance)}>
                   Usar {currency(investmentBalance)} como patrimônio inicial do plano
                 </button>
               )}
+              </> : <p className="bankEmpty">Mostre os valores para consultar seus ativos.</p>}
+            </section>
+          )}
+          {visible && activeTab === "overview" && (
+            <>
               <details>
                 <summary>Faturas · {data.bills.length}</summary>
                 <div className="financeTable"><table>
@@ -130,23 +172,12 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
                 </table></div>
                 {!data.bills.length && <p>Nenhuma fatura disponível nesta consulta.</p>}
               </details>
-              <details>
-                <summary>Movimentações de {data.month} · {data.transactions.length}</summary>
-                <div className="financeTable"><table>
-                  <thead><tr><th>Data</th><th>Conta / cartão</th><th>Descrição</th><th>Categoria</th><th>Estado</th><th>Valor</th></tr></thead>
-                  <tbody>{data.transactions.map((transaction) => (
-                    <tr key={transaction.id}><td>{transaction.date.slice(0, 10)}</td><td>{transaction.accountName}</td>
-                      <th scope="row">{transaction.description}</th><td>{transaction.category}</td>
-                      <td>{transaction.status}</td><td>{currency(transaction.amount, transaction.currency)}</td></tr>
-                  ))}</tbody>
-                </table></div>
-                {!data.transactions.length && <p>Nenhuma movimentação disponível para este mês.</p>}
-              </details>
             </>
           )}
           <Link href="https://meu.pluggy.ai">Abrir Meu Pluggy</Link>
         </>
       )}
+      </div>
     </section>
   );
 }
