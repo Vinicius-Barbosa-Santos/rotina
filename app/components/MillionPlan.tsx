@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { financeStorageKey, isFinanceData, money, summarizeFinance } from "@/lib/finance";
 import BankPanel from "./BankPanel";
@@ -26,6 +27,7 @@ function isPlan(value: unknown): value is Plan {
 }
 
 export default function MillionPlan() {
+  const router = useRouter();
   const [plan, setPlan] = useState<Plan>(defaults);
   const [visible, setVisible] = useState(false);
   const [ready, setReady] = useState(false);
@@ -140,8 +142,9 @@ export default function MillionPlan() {
           if (recordedBalance.balance >= 0) save({ ...plan, balance: recordedBalance.balance });
         }}>Usar patrimônio registrado em {recordedBalance.month}</button>}
       </details>}
-      <BankPanel visible={visible} onUseInvestmentBalance={(balance) => save({ ...plan, balance })} />
-      <Link href="/controle-financeiro">Abrir controle financeiro</Link>
+      <BankPanel visible={visible} onUseInvestmentBalance={(balance) => save({ ...plan, balance })}
+        onImportRequested={(snapshot) => router.push("/controle-financeiro?importar=" + encodeURIComponent(snapshot.month))} />
+      <Link className="millionFinanceLink" href="/controle-financeiro">Abrir controle financeiro <span aria-hidden>→</span></Link>
       {message && <p role="status">{message}</p>}
     </section>
   );

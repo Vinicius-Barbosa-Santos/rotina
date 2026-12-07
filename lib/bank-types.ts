@@ -10,7 +10,7 @@ export type BankBill = {
 };
 export type BankTransaction = {
   id: string; accountId?: string; balance?: number | null; accountName: string; accountType: string; description: string;
-  date: string; amount: number | null; currency: string; category: string; status: string;
+  date: string; amount: number | null; currency: string; category: string; status: string; type?: string;
 };
 export type BankSnapshot = {
   fetchedAt: string; updatedAt: string | null; status: string; month: string;

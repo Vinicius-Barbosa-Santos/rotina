@@ -713,3 +713,235 @@
     grid-template-columns: 1fr;
   }
 }
+
+.bankBills {
+  margin-top: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.bankBills > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bankBills > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bankBills > summary:hover {
+  background: rgba(167, 139, 250, 0.04);
+}
+
+.bankBillsTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bankBillsTitle > svg,
+.bankBillCard > svg {
+  flex-shrink: 0;
+  color: #a78bfa;
+}
+
+.bankBillsCount {
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: #c4b5fd;
+  background: rgba(167, 139, 250, 0.1);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bankBillsChevron {
+  color: var(--muted);
+}
+
+.bankBills[open] .bankBillsChevron {
+  transform: rotate(180deg);
+}
+
+.bankBillsTable {
+  max-height: 430px;
+  border-top: 1px solid var(--line);
+  scrollbar-gutter: stable;
+}
+
+.bankBillsTable table {
+  font-variant-numeric: tabular-nums;
+}
+
+.bankBillsTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 20px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.bankBillsTable tbody :is(td, th) {
+  padding: 16px 20px;
+  border-color: var(--line);
+}
+
+.bankBillsTable tbody th {
+  font-weight: 500;
+}
+
+.bankBillsTable tr > :last-child {
+  text-align: right;
+}
+
+.bankBillsTable tbody tr:hover {
+  background: rgba(167, 139, 250, 0.035);
+}
+
+.bankBillsTable tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.bankBillCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bankBillsTable time {
+  color: var(--muted);
+}
+
+.bankBillsTable .bankBillAmount {
+  font-weight: 600;
+}
+
+.bankBillsTable .bankBillCredit {
+  color: #4ade80;
+}
+
+.bankProviderLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.bankProviderLink:hover {
+  color: #c4b5fd;
+}
+
+@media (max-width: 600px) {
+  .bankBillsTable thead {
+    display: none;
+  }
+
+  .bankBillsTable table,
+  .bankBillsTable tbody {
+    display: block;
+  }
+
+  .bankBillsTable tbody tr {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bankBillsTable tbody :is(td, th) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+  }
+
+  .bankBillsTable td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 400;
+  }
+}
+
+.millionPlan > .millionFinanceLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 12px 18px;
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  border-radius: 12px;
+  background: rgba(139, 92, 246, 0.1);
+  color: #ddd6fe;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.millionPlan > .millionFinanceLink:hover {
+  border-color: rgba(167, 139, 250, 0.6);
+  background: rgba(139, 92, 246, 0.18);
+  color: #f5f3ff;
+}
+
+.millionFinanceLink > span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+@media (max-width: 600px) {
+  .millionPlan > .millionFinanceLink {
+    width: 100%;
+  }
+}
+
+.bankImport {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  border-radius: 16px;
+  background: var(--panel-2);
+}
+
+.bankImport th {
+  white-space: normal;
+  min-width: 210px;
+}
+
+.bankImport td input:not([type="checkbox"]) {
+  min-width: 170px;
+}
+
+.financePage .bankImport input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  accent-color: var(--green);
+}
+
+.financePage .bankImportCheck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

@@ -1,4 +1,4 @@
-export type Transaction = { date: string; description: string; amount: number };
+export type Transaction = { date: string; description: string; amount: number; sourceId?: string };
 export type BudgetRow = {
   name: string;
   planned: number;
@@ -6,6 +6,7 @@ export type BudgetRow = {
   transactions: Transaction[];
 };
 export type Investment = {
+  sourceId?: string;
   name: string;
   opening: number;
   cdi: number;
@@ -54,7 +55,7 @@ export function createFinanceMonth(previous?: FinanceMonth): FinanceMonth {
       income: previous.income.map(copyPlan),
       expenses: previous.expenses.map(copyPlan),
       investments: previous.investments.map((item) => ({
-        ...investment(item.name), opening: Math.max(0, investmentBalance(item)), cdi: item.cdi
+        ...investment(item.name), sourceId: item.sourceId, opening: Math.max(0, investmentBalance(item)), cdi: item.cdi
       }))
     };
   }
@@ -106,6 +107,7 @@ const isAmount = (value: unknown): value is number =>
 
 function validTransaction(value: unknown, month: string) {
   if (!isRecord(value) || typeof value.date !== "string" || typeof value.description !== "string"
+    || (value.sourceId !== undefined && typeof value.sourceId !== "string")
     || !isAmount(value.amount) || !new RegExp(`^${month}-\\d{2}$`).test(value.date)) return false;
   const date = new Date(`${value.date}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value.date;
@@ -119,6 +121,7 @@ function validRows(value: unknown, month: string) {
 
 function validInvestment(value: unknown) {
   return isRecord(value) && typeof value.name === "string"
+    && (value.sourceId === undefined || typeof value.sourceId === "string")
     && ["opening", "cdi", "contribution", "gross", "taxes", "withdrawal"].every((field) => isAmount(value[field]));
 }
 

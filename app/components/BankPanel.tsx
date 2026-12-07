@@ -2,15 +2,16 @@
 
 import BankOverview from "./BankOverview";
 import BankFlow from "./BankFlow";
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, RefreshCw, Landmark } from "lucide-react";
+import { CalendarDays, RefreshCw, Landmark, CreditCard, ChevronDown, ExternalLink } from "lucide-react";
 import { todayKey } from "@/lib/date";
 import type { BankSnapshot } from "@/lib/bank-types";
 
 function currency(value: number | null, code = "BRL") {
   if (value === null) return "Não informado";
-  try { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: code }).format(value); }
+  const rounded = Math.round(value * 100) === 0 ? 0 : value;
+  try { return new Intl.NumberFormat("pt-BR", { style: "currency", currency: code }).format(rounded); }
   catch { return value.toLocaleString("pt-BR") + " " + code; }
 }
 
@@ -20,8 +21,9 @@ function dateLabel(value: string | null) {
   return Number.isNaN(date.getTime()) ? "Não informada" : date.toLocaleString("pt-BR");
 }
 
-export default function BankPanel({ visible, onUseInvestmentBalance }: {
+export default function BankPanel({ visible, onUseInvestmentBalance, onImportRequested }: {
   visible: boolean;
+  onImportRequested?: (snapshot: BankSnapshot) => void;
   onUseInvestmentBalance?: (balance: number) => void;
 }) {
   const tabsId = useId();
@@ -33,26 +35,58 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
   const [message, setMessage] = useState("");
   const [authRequired, setAuthRequired] = useState(false);
 
-  async function refresh() {
+  const requestRef = useRef<AbortController | null>(null);
+  const lastAttempt = useRef(0);
+
+  const refresh = useCallback(async () => {
+    if (requestRef.current) return;
+    const controller = new AbortController();
+    requestRef.current = controller;
+    lastAttempt.current = Date.now();
     setLoading(true);
     setMessage("");
     setAuthRequired(false);
-    setData(null);
     try {
-      const response = await fetch("/api/finance/bank?month=" + encodeURIComponent(month), { cache: "no-store" });
+      const response = await fetch("/api/finance/bank?month=" + encodeURIComponent(month), {
+        cache: "no-store", signal: controller.signal
+      });
       const payload = await response.json();
+      if (controller.signal.aborted) return;
       if (!response.ok) {
         setMessage(payload.message ?? "Não foi possível consultar os dados bancários.");
         setAuthRequired(payload.authRequired === true);
+        if (response.status === 401 || response.status === 403) setData(null);
         return;
       }
       setData(payload as BankSnapshot);
     } catch {
-      setMessage("Falha ao consultar o banco. Tente novamente.");
+      if (!controller.signal.aborted) setMessage("Falha ao consultar o banco. Tente novamente.");
     } finally {
-      setLoading(false);
+      if (requestRef.current === controller) {
+        requestRef.current = null;
+        setLoading(false);
+      }
     }
-  }
+  }, [month]);
+
+  useEffect(() => {
+    void refresh();
+    function refreshWhenVisible() {
+      if (document.visibilityState === "visible" && Date.now() - lastAttempt.current >= 60000) {
+        void refresh();
+      }
+    }
+    const timer = window.setInterval(refreshWhenVisible, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener("focus", refreshWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("focus", refreshWhenVisible);
+      requestRef.current?.abort();
+      requestRef.current = null;
+    };
+  }, [refresh]);
 
   const investmentsComplete = data && !data.warnings.length
     && data.investments.every((item) => item.balance !== null && item.currency === "BRL");
@@ -70,7 +104,7 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
         </div>
         <button className="bankRefreshButton" type="button" disabled={loading} onClick={() => void refresh()}>
           <RefreshCw size={16} aria-hidden />
-          {loading ? "Consultando…" : "Consultar dados bancários"}
+          {loading ? "Consultando…" : "Atualizar dados"}
         </button>
       </div>
       <div className="bankTabs" role="tablist" aria-label="Visões financeiras">
@@ -119,7 +153,7 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
             </select>
           </label>
         </div>
-        <p className="financeHint">Atualize a conexão pelo Meu Pluggy e consulte os dados aqui.</p>
+        <p className="financeHint">Consulta automática ao abrir e a cada 5 minutos com a página visível. A origem dos dados é atualizada pelo Meu Pluggy.</p>
       </div>
       {message && <p className="bankMessage" role="status">{message}</p>}
       {authRequired && <a href="/api/auth/google">Entrar ou reconectar Google</a>}
@@ -162,19 +196,31 @@ export default function BankPanel({ visible, onUseInvestmentBalance }: {
           )}
           {visible && activeTab === "overview" && (
             <>
-              <details>
-                <summary>Faturas · {data.bills.length}</summary>
-                <div className="financeTable"><table>
+              <details className="bankBills">
+                <summary>
+                  <span className="bankBillsTitle"><CreditCard size={18} aria-hidden />Faturas <span className="bankBillsCount">{data.bills.length}</span></span>
+                  <ChevronDown size={17} className="bankBillsChevron" aria-hidden />
+                </summary>
+                <div className="financeTable bankBillsTable"><table>
                   <thead><tr><th>Cartão</th><th>Vencimento</th><th>Valor</th></tr></thead>
                   <tbody>{data.bills.map((bill) => (
-                    <tr key={bill.id}><th scope="row">{bill.accountName}</th><td>{bill.dueDate.slice(0, 10)}</td><td>{currency(bill.amount, bill.currency)}</td></tr>
+                    <tr key={bill.id}>
+                      <th scope="row"><span className="bankBillCard"><CreditCard size={16} aria-hidden />{bill.accountName}</span></th>
+                      <td data-label="Vencimento">
+                        {bill.dueDate ? <time dateTime={bill.dueDate.slice(0, 10)}>{bill.dueDate.slice(0, 10).split("-").reverse().join("/")}</time> : "Não informado"}
+                      </td>
+                      <td data-label="Valor" className={bill.amount !== null && bill.amount < -0.005 ? "bankBillAmount bankBillCredit" : "bankBillAmount"}>{currency(bill.amount, bill.currency)}</td>
+                    </tr>
                   ))}</tbody>
                 </table></div>
-                {!data.bills.length && <p>Nenhuma fatura disponível nesta consulta.</p>}
+                {!data.bills.length && <p className="bankEmpty">Nenhuma fatura disponível nesta consulta.</p>}
               </details>
             </>
           )}
-          <Link href="https://meu.pluggy.ai">Abrir Meu Pluggy</Link>
+          {visible && onImportRequested && <button className="bankRefreshButton" type="button" onClick={() => onImportRequested(data)}>
+            Preencher controle com estes dados
+          </button>}
+          <Link className="bankProviderLink" href="https://meu.pluggy.ai">Abrir Meu Pluggy <ExternalLink size={14} aria-hidden /></Link>
         </>
       )}
       </div>

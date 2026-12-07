@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import BankPanel from "../components/BankPanel";
+import BankImport from "../components/BankImport";
+import type { BankSnapshot } from "@/lib/bank-types";
 import { ArrowLeft, Download, Plus, Trash2, Upload } from "lucide-react";
 import { todayKey } from "@/lib/date";
 import { readStorageJson } from "@/lib/storage";
@@ -20,7 +21,7 @@ const investmentFields = {
   gross: "Rendimento bruto (R$)",
   taxes: "IR e IOF (R$)",
   withdrawal: "Resgate líquido (R$)"
-} satisfies Record<Exclude<keyof Investment, "name">, string>;
+} satisfies Record<Exclude<keyof Investment, "name" | "sourceId">, string>;
 
 function Amount({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   return (
@@ -121,7 +122,11 @@ function download(name: string, content: string, type: string) {
 }
 
 export default function FinancePage() {
-  const [bankVisible, setBankVisible] = useState(false);
+  const [pendingImport, setPendingImport] = useState<BankSnapshot | null>(null);
+  const [importRequest, setImportRequest] = useState<{ month: string } | null>(null);
+  const [importLoading, setImportLoading] = useState(false);
+  const [importMessage, setImportMessage] = useState("");
+  const [importAuthRequired, setImportAuthRequired] = useState(false);
   const [data, setData] = useState<FinanceData | null>(null);
   const [month, setMonth] = useState("");
   const [monthInput, setMonthInput] = useState("");
@@ -135,8 +140,42 @@ export default function FinancePage() {
     const initialMonth = current.months[thisMonth] ? thisMonth : Object.keys(current.months).sort().pop() ?? thisMonth;
     setMonth(initialMonth);
     setMonthInput(initialMonth);
+    const importMonth = new URLSearchParams(window.location.search).get("importar");
+    if (importMonth && validMonth(importMonth)) setImportRequest({ month: importMonth });
     if (stored !== null && !isFinanceData(stored)) setStatus("Os dados salvos estão em um formato inválido.");
   }, []);
+
+  useEffect(() => {
+    if (!importRequest) return;
+    const controller = new AbortController();
+    setImportLoading(true);
+    setImportMessage("");
+    setImportAuthRequired(false);
+    setPendingImport(null);
+    async function loadImport() {
+      try {
+        const response = await fetch("/api/finance/bank?month=" + encodeURIComponent(importRequest!.month), {
+          cache: "no-store", signal: controller.signal
+        });
+        const payload = await response.json();
+        if (controller.signal.aborted) return;
+        if (!response.ok) {
+          setImportMessage(payload.message ?? "Não foi possível preparar a importação.");
+          setImportAuthRequired(payload.authRequired === true);
+          return;
+        }
+        setMonth(payload.month);
+        setMonthInput(payload.month);
+        setPendingImport(payload as BankSnapshot);
+      } catch {
+        if (!controller.signal.aborted) setImportMessage("Não foi possível carregar a prévia. Tente novamente.");
+      } finally {
+        if (!controller.signal.aborted) setImportLoading(false);
+      }
+    }
+    void loadImport();
+    return () => controller.abort();
+  }, [importRequest]);
 
   if (!data) return <main className="financePage"><p role="status">Carregando controle financeiro…</p></main>;
 
@@ -202,10 +241,23 @@ export default function FinancePage() {
       </header>
 
       <section className="financePanel">
-        <button type="button" aria-pressed={bankVisible} onClick={() => setBankVisible((value) => !value)}>
-          {bankVisible ? "Ocultar valores bancários" : "Mostrar valores bancários"}
-        </button>
-        <BankPanel visible={bankVisible} />
+        <div className="financeHeading">
+          <p className="financeHint">Importe os lançamentos para preencher o orçamento. A visão bancária completa está na home.</p>
+          <button type="button" disabled={importLoading} onClick={() => setImportRequest({ month })}>
+            {importLoading ? "Preparando importação…" : "Importar dados do Nubank"}
+          </button>
+        </div>
+        {importMessage && <p role="status" className="financeWarning">{importMessage}</p>}
+        {importAuthRequired && <a href="/api/auth/google">Reconectar Google</a>}
+        {pendingImport && <BankImport key={pendingImport.fetchedAt} snapshot={pendingImport}
+          month={pendingImport.month === month ? selected : data.months[pendingImport.month] ?? createFinanceMonth()}
+          onCancel={() => { setPendingImport(null); setImportRequest(null); }}
+          onApply={(nextMonth) => {
+            save({ ...data, months: { ...data.months, [pendingImport.month]: nextMonth } }, "Dados bancários importados.");
+            selectMonth(pendingImport.month);
+            setPendingImport(null);
+            setImportRequest(null);
+          }} />}
       </section>
 
       {!savedMonth && (

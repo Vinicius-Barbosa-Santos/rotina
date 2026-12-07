@@ -134,7 +134,7 @@ async function loadSnapshot(month: string): Promise<BankSnapshot> {
         id: textValue(row.id), accountId, balance: numberValue(row.balance), accountName: name, accountType: textValue(account.type),
         description: textValue(row.description), date: textValue(row.date),
         amount: numberValue(row.amount), currency: textValue(row.currencyCode, "BRL"),
-        category: textValue(row.category, "Sem categoria"), status: textValue(row.status)
+        category: textValue(row.category, "Sem categoria"), status: textValue(row.status), type: textValue(row.type)
       })),
       bills: (billsResult.status === "fulfilled" ? billsResult.value : []).map((row) => ({
         id: textValue(row.id), accountName: name, dueDate: textValue(row.dueDate),
