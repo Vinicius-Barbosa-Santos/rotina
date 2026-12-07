@@ -20,13 +20,13 @@ function snapshot(): BankSnapshot {
 test("imports selected transactions idempotently without replacing manual entries", () => {
   const bank = snapshot();
   const entries = prepareBankImport(bank);
-  assert.deepEqual(entries.map((row) => row.selected), [true, false, false]);
+  assert.deepEqual(entries.map((row) => row.selected), [true, true, true]);
   assert.equal(entries[2].direction, "expenses");
   const month = createFinanceMonth();
   month.expenses = [{ ...budgetRow("Supermercado"), planned: 80, actual: 10, transactions: [] }];
   const first = applyBankImport(month, entries, bank, true);
   const second = applyBankImport(first, entries, bank, true);
-  assert.equal(summarizeFinance(second).expenses, 40);
+  assert.equal(summarizeFinance(second).expenses, 100);
   assert.equal(second.expenses[0].planned, 80);
   assert.equal(second.investments.length, 1);
   assert.equal(month.expenses[0].transactions.length, 0);
@@ -34,7 +34,7 @@ test("imports selected transactions idempotently without replacing manual entrie
 
   entries[0].category = "Compras";
   const moved = applyBankImport(second, entries, bank, false);
-  assert.equal(summarizeFinance(moved).expenses, 40);
+  assert.equal(summarizeFinance(moved).expenses, 100);
   assert.equal(moved.expenses.find((row) => row.name === "Compras")?.transactions.length, 1);
 });
 
@@ -56,8 +56,45 @@ test("refreshes imported balances, preserves manual positions, and removes close
 
 test("rejects incomplete investment imports before modifying the budget", () => {
   const bank = snapshot();
-  bank.warnings = ["Consulta parcial"];
+  bank.warnings = ["Os investimentos não puderam ser consultados."];
   const month = createFinanceMonth();
   assert.throws(() => applyBankImport(month, [], bank, true), /incompleta/);
   assert.equal(month.investments.length, 0);
+});
+
+test("separates earnings, spending, redemptions and deposits without counting a bill twice", () => {
+  const bank = snapshot();
+  const transaction = (id: string, amount: number, category: string, accountType = "BANK", type = "DEBIT") => ({
+    id, amount, category, accountType, type, accountName: "Nubank", description: category,
+    currency: "BRL", status: "POSTED", date: "2026-12-01"
+  });
+  bank.transactions = [
+    transaction("salary", 5600, "Salary"),
+    transaction("groceries", -800, "Groceries"),
+    transaction("deposit", -750, "Mutual funds"),
+    transaction("redemption", 1000, "Resgate de investimento"),
+    transaction("card-buy", 400, "Shopping", "CREDIT"),
+    transaction("bill-bank", -400, "Credit card payment"),
+    transaction("bill-credit", 400, "Credit card payment", "CREDIT", "CREDIT"),
+    transaction("own-transfer", -200, "Internal transfer"),
+    transaction("unknown-pix", -50, "Transfers")
+  ];
+  bank.accounts = [{ id: "account", name: "Conta", type: "BANK", balance: 4400, currency: "BRL" }];
+  bank.investments = [{ id: "i", name: "Caixinha", balance: 4800, grossBalance: 5000, currency: "BRL", status: "ACTIVE" }];
+  const entries = prepareBankImport(bank);
+  const result = applyBankImport(createFinanceMonth(), entries, bank, true);
+  const summary = summarizeFinance(result);
+  assert.equal(summary.income, 5600);
+  assert.equal(summary.expenses, 1200);
+  assert.equal(summary.withdrawals, 1000);
+  assert.equal(summary.contributions, 750);
+  assert.equal(summary.cardPayments, 400);
+  assert.equal(summary.reviewAmount, 50);
+  assert.equal(summary.cashIn, 6600);
+  assert.equal(summary.cashOut, 2200);
+  assert.equal(summary.free, 4650);
+  assert.equal(summary.portfolio, 5000);
+  assert.equal(result.bankBalance, 4400);
+  assert.ok(isFinanceData({ version: 1, goal: 1000000, months: { "2026-12": result } }));
+  assert.equal(entries.find((entry) => entry.sourceId.endsWith("groceries"))?.category, "Supermercado");
 });

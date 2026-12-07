@@ -1,3 +1,5 @@
+import { categoryLabel } from "./bank-labels.ts";
+
 export type Transaction = { date: string; description: string; amount: number; sourceId?: string };
 export type BudgetRow = {
   name: string;
@@ -15,7 +17,18 @@ export type Investment = {
   taxes: number;
   withdrawal: number;
 };
+export type MovementKind = "income" | "expenses" | "contribution" | "withdrawal" | "transfer" | "card_payment" | "refund" | "review";
+export type BankMovement = {
+  sourceId: string; date: string; description: string; category: string;
+  amount: number; kind: MovementKind; flow: "in" | "out"; accountType: "BANK" | "CREDIT";
+};
 export type FinanceMonth = {
+  syncBankData?: boolean;
+  syncInvestments?: boolean;
+  ignoredBankIds?: string[];
+  bankMovements?: BankMovement[];
+  bankBalance?: number;
+  bankBalanceUpdatedAt?: string;
   income: BudgetRow[];
   expenses: BudgetRow[];
   investments: Investment[];
@@ -52,6 +65,9 @@ export function createFinanceMonth(previous?: FinanceMonth): FinanceMonth {
     const copyPlan = (row: BudgetRow) => ({ ...row, actual: 0, transactions: [] });
     return {
       ...previous,
+      syncBankData: false, syncInvestments: false, ignoredBankIds: [],
+      bankMovements: [],
+      bankBalance: undefined, bankBalanceUpdatedAt: undefined,
       income: previous.income.map(copyPlan),
       expenses: previous.expenses.map(copyPlan),
       investments: previous.investments.map((item) => ({
@@ -79,17 +95,29 @@ export function summarizeFinance(month: FinanceMonth) {
   const plannedIncome = month.income.reduce((sum, row) => sum + cents(row.planned), 0);
   const plannedExpenses = month.expenses.reduce((sum, row) => sum + cents(row.planned), 0);
   const income = month.income.reduce((sum, row) => sum + rowActualCents(row), 0);
-  const expenses = month.expenses.reduce((sum, row) => sum + rowActualCents(row), 0);
+  const movements = month.bankMovements ?? [];
+  const movementTotal = (kind: MovementKind) => movements.filter((row) => row.kind === kind)
+    .reduce((sum, row) => sum + cents(row.amount), 0);
+  const refunds = movementTotal("refund");
+  const expenses = month.expenses.reduce((sum, row) => sum + rowActualCents(row), 0) - refunds;
+  const importedContributions = movementTotal("contribution");
+  const importedWithdrawals = movementTotal("withdrawal");
+  const cashRows = movements.filter((row) => row.accountType === "BANK");
+  const cashIn = cashRows.filter((row) => row.flow === "in").reduce((sum, row) => sum + cents(row.amount), 0);
+  const cashOut = cashRows.filter((row) => row.flow === "out").reduce((sum, row) => sum + cents(row.amount), 0);
   const portfolio = month.investments.reduce((sum, item) => sum + closingCents(item), 0);
-  const contributions = month.investments.reduce((sum, item) => sum + cents(item.contribution), 0);
-  const withdrawals = month.investments.reduce((sum, item) => sum + cents(item.withdrawal), 0);
+  const contributions = month.investments.reduce((sum, item) => sum + cents(item.contribution), importedContributions);
+  const manualWithdrawals = month.investments.reduce((sum, item) => sum + cents(item.withdrawal), 0);
+  const withdrawals = manualWithdrawals + importedWithdrawals;
   const grossYield = month.investments.reduce((sum, item) => sum + cents(item.gross), 0);
   const netYield = grossYield - month.investments.reduce((sum, item) => sum + cents(item.taxes), 0);
-  const beforeContributions = income + (month.useWithdrawals ? withdrawals : 0) - expenses;
+  const beforeContributions = income + importedWithdrawals + (month.useWithdrawals ? manualWithdrawals : 0) - expenses;
   const plannedFree = plannedIncome + (month.useWithdrawals ? cents(month.estimatedYield) : 0)
     - plannedExpenses - cents(month.plannedContribution);
 
   return {
+    cashIn: cashIn / 100, cashOut: cashOut / 100, cashFlow: (cashIn - cashOut) / 100,
+    reviewAmount: movementTotal("review") / 100, cardPayments: cashRows.filter((row) => row.kind === "card_payment").reduce((sum, row) => sum + cents(row.amount), 0) / 100, refunds: refunds / 100,
     plannedIncome: plannedIncome / 100, plannedExpenses: plannedExpenses / 100,
     income: income / 100, expenses: expenses / 100, portfolio: portfolio / 100,
     contributions: contributions / 100, withdrawals: withdrawals / 100,
@@ -125,10 +153,32 @@ function validInvestment(value: unknown) {
     && ["opening", "cdi", "contribution", "gross", "taxes", "withdrawal"].every((field) => isAmount(value[field]));
 }
 
+function validMovements(value: unknown, month: string) {
+  return Array.isArray(value) && value.every((row) => isRecord(row)
+    && typeof row.sourceId === "string" && typeof row.category === "string"
+    && ["income", "expenses", "contribution", "withdrawal", "transfer", "card_payment", "refund", "review"].includes(String(row.kind))
+    && ["in", "out"].includes(String(row.flow)) && ["BANK", "CREDIT"].includes(String(row.accountType))
+    && validTransaction(row, month));
+}
+
+export function localizeFinanceData(data: FinanceData): FinanceData {
+  return { ...data, months: Object.fromEntries(Object.entries(data.months).map(([key, month]) => [key, {
+    ...month,
+    income: month.income.map((row) => ({ ...row, name: categoryLabel(row.name) })),
+    expenses: month.expenses.map((row) => ({ ...row, name: categoryLabel(row.name) }))
+  }])) };
+}
+
 export function isFinanceData(value: unknown): value is FinanceData {
   if (!isRecord(value) || value.version !== 1 || !isAmount(value.goal) || !isRecord(value.months)) return false;
 
   return Object.entries(value.months).every(([key, month]) => validMonth(key) && isRecord(month)
+    && (month.syncBankData === undefined || typeof month.syncBankData === "boolean")
+    && (month.syncInvestments === undefined || typeof month.syncInvestments === "boolean")
+    && (month.ignoredBankIds === undefined || (Array.isArray(month.ignoredBankIds) && month.ignoredBankIds.every((id) => typeof id === "string")))
+    && (month.bankMovements === undefined || validMovements(month.bankMovements, key))
+    && (month.bankBalance === undefined || (typeof month.bankBalance === "number" && Number.isFinite(month.bankBalance)))
+    && (month.bankBalanceUpdatedAt === undefined || typeof month.bankBalanceUpdatedAt === "string")
     && typeof month.useWithdrawals === "boolean" && isAmount(month.plannedContribution) && isAmount(month.estimatedYield)
     && validRows(month.income, key) && validRows(month.expenses, key)
     && Array.isArray(month.investments) && month.investments.every(validInvestment));

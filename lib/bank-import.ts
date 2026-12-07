@@ -1,5 +1,7 @@
-import { budgetRow, investment, type FinanceMonth, type BudgetRow } from "./finance.ts";
-import type { BankSnapshot } from "./bank-types.ts";
+import { budgetRow, investment, type FinanceMonth, type BudgetRow, type MovementKind } from "./finance.ts";
+import { investmentTotals } from "./bank-values.ts";
+import { categoryLabel } from "./bank-labels.ts";
+import type { BankSnapshot, BankTransaction } from "./bank-types.ts";
 
 export type BankImportEntry = {
   sourceId: string;
@@ -7,10 +9,34 @@ export type BankImportEntry = {
   description: string;
   category: string;
   amount: number;
-  direction: "income" | "expenses";
+  direction: MovementKind;
+  flow: "in" | "out";
+  accountType: "BANK" | "CREDIT";
   selected: boolean;
   review: boolean;
+  edited?: boolean;
 };
+
+export const movementLabels: Record<MovementKind, string> = {
+  income: "Receita", expenses: "Despesa", contribution: "Aporte em investimento",
+  withdrawal: "Resgate de investimento", transfer: "Transferência entre contas próprias",
+  card_payment: "Pagamento de fatura", refund: "Estorno", review: "A revisar"
+};
+
+export function classifyBankMovement(row: BankTransaction): MovementKind {
+  const text = row.category + " " + row.description;
+  const outgoing = row.accountType === "CREDIT" && row.type ? row.type === "DEBIT" : row.amount! < 0;
+  if (/credit card payment|pagamento.*fatura|pagamento.*cart[aã]o|pagamento recebido/i.test(text)) return "card_payment";
+  if (/refund|estorno|reembolso/i.test(text)) return "refund";
+  if (/investment income|dividend|rendimento|juros recebidos/i.test(text)) return "income";
+  if (/resgat|redemption|investment withdrawal/i.test(text)) return "withdrawal";
+  if (/mutual funds|fixed income|investments?|fundos de investimento|renda fixa|aplica[çc][aã]o|aporte|rdb|cdb/i.test(text)) {
+    return outgoing ? "contribution" : "withdrawal";
+  }
+  if (/same person|internal transfer|contas pr[oó]prias|mesma titularidade/i.test(text)) return "transfer";
+  if (/transfer|pix/i.test(text) || (row.accountType === "CREDIT" && !outgoing)) return "review";
+  return outgoing ? "expenses" : "income";
+}
 
 export function prepareBankImport(snapshot: BankSnapshot): BankImportEntry[] {
   const seen = new Set<string>();
@@ -20,17 +46,15 @@ export function prepareBankImport(snapshot: BankSnapshot): BankImportEntry[] {
       || row.amount === null || !Number.isFinite(row.amount) || row.amount === 0
       || !date.startsWith(snapshot.month + "-")) return [];
     seen.add(row.id);
-    const category = row.category || "Sem categoria";
-    const review = row.accountType === "CREDIT"
-      || /transfer|pix|investment|investimento|aplica[çc]|resgat|payment|pagamento.*fatura|credit card|cart[aã]o/i.test(category + " " + row.description);
-    const direction = row.accountType === "CREDIT" && row.type
-      ? row.type === "DEBIT" ? "expenses" : "income"
-      : row.amount < 0 ? "expenses" : "income";
+    const category = categoryLabel(row.category || "Sem categoria", true);
+    const direction = classifyBankMovement(row);
+    const outgoing = row.accountType === "CREDIT" && row.type ? row.type === "DEBIT" : row.amount < 0;
+    const review = direction === "review";
     return [{
       sourceId: "pluggy:transaction:" + row.id,
       date, description: row.description + " · " + row.accountName,
       category, amount: Math.round(Math.abs(row.amount) * 100) / 100,
-      direction, selected: !review, review
+      direction, flow: outgoing ? "out" : "in", accountType: row.accountType === "CREDIT" ? "CREDIT" : "BANK", selected: true, review
     }];
   });
 }
@@ -38,28 +62,49 @@ export function prepareBankImport(snapshot: BankSnapshot): BankImportEntry[] {
 export function applyBankImport(month: FinanceMonth, entries: BankImportEntry[], snapshot: BankSnapshot, importInvestments: boolean): FinanceMonth {
   const next: FinanceMonth = {
     ...month,
+    bankMovements: [...(month.bankMovements ?? [])],
     income: month.income.map((row) => ({ ...row, transactions: [...row.transactions] })),
     expenses: month.expenses.map((row) => ({ ...row, transactions: [...row.transactions] })),
     investments: month.investments.map((item) => ({ ...item }))
   };
+  const incomingIds = new Set(entries.map((entry) => entry.sourceId));
+  next.ignoredBankIds = [
+    ...(month.ignoredBankIds ?? []).filter((id) => !incomingIds.has(id)),
+    ...entries.filter((entry) => !entry.selected).map((entry) => entry.sourceId)
+  ];
   const selected = entries.filter((entry) => entry.selected);
-  const ids = new Set(selected.map((entry) => entry.sourceId));
+  const ids = new Set(entries.map((entry) => entry.sourceId));
+  next.bankMovements = next.bankMovements!.filter((entry) => !ids.has(entry.sourceId));
   // Reimporting updates the same transaction even after it was moved to another category.
   for (const rows of [next.income, next.expenses]) {
     rows.forEach((row) => { row.transactions = row.transactions.filter((entry) => !entry.sourceId || !ids.has(entry.sourceId)); });
   }
   for (const entry of selected) {
-    const rows: BudgetRow[] = next[entry.direction];
-    const category = entry.category.trim() || "Sem categoria";
-    let row = rows.find((item) => item.name.toLocaleLowerCase("pt-BR") === category.toLocaleLowerCase("pt-BR"));
-    if (!row) { row = budgetRow(category); rows.push(row); }
-    row.transactions.push({
-      sourceId: entry.sourceId, date: entry.date, description: entry.description, amount: entry.amount
+    next.bankMovements!.push({
+      sourceId: entry.sourceId, date: entry.date, description: entry.description,
+      category: entry.category, amount: entry.amount, kind: entry.direction, flow: entry.flow, accountType: entry.accountType
     });
+    if (entry.direction === "income" || entry.direction === "expenses") {
+      const rows: BudgetRow[] = next[entry.direction];
+      const category = categoryLabel(entry.category.trim()) || "Sem categoria";
+      let row = rows.find((item) => item.name.toLocaleLowerCase("pt-BR") === category.toLocaleLowerCase("pt-BR"));
+      if (!row) { row = budgetRow(category); rows.push(row); }
+      row.transactions.push({
+        sourceId: entry.sourceId, date: entry.date, description: entry.description, amount: entry.amount
+      });
+    }
+  }
+
+  if (snapshot.month === snapshot.fetchedAt.slice(0, 7)) {
+    const accounts = snapshot.accounts.filter((row) => row.type === "BANK" && row.currency === "BRL");
+    if (accounts.length && accounts.every((row) => row.balance !== null && Number.isFinite(row.balance))) {
+      next.bankBalance = accounts.reduce((sum, row) => sum + Math.round(row.balance! * 100), 0) / 100;
+      next.bankBalanceUpdatedAt = snapshot.updatedAt ?? snapshot.fetchedAt;
+    }
   }
 
   if (importInvestments) {
-    if (snapshot.warnings.length || snapshot.investments.some((item) =>
+    if (snapshot.warnings.some((warning) => /investimentos/i.test(warning)) || snapshot.investments.some((item) =>
       item.currency !== "BRL" || item.balance === null || !Number.isFinite(item.balance) || item.balance < 0)) {
       throw new Error("A consulta de investimentos está incompleta ou contém valores indisponíveis. Desmarque a atualização dos investimentos e tente novamente.");
     }
@@ -67,20 +112,22 @@ export function applyBankImport(month: FinanceMonth, entries: BankImportEntry[],
       .map((item) => "pluggy:investment:" + item.id));
     next.investments = next.investments.filter((item) =>
       !item.sourceId?.startsWith("pluggy:investment:") || activeIds.has(item.sourceId));
+    const useGross = investmentTotals(snapshot.investments).gross !== null;
     for (const item of snapshot.investments) {
       if (!item.id || item.currency !== "BRL" || item.balance === null || !Number.isFinite(item.balance)
         || item.balance < 0 || item.status === "TOTAL_WITHDRAWAL") continue;
       const sourceId = "pluggy:investment:" + item.id;
+      const reportedBalance = useGross ? item.grossBalance! : item.balance;
       const existing = next.investments.find((value) => value.sourceId === sourceId);
       if (existing) {
-        const opening = Math.round((item.balance - existing.contribution - existing.gross + existing.taxes + existing.withdrawal) * 100) / 100;
+        const opening = Math.round((reportedBalance - existing.contribution - existing.gross + existing.taxes + existing.withdrawal) * 100) / 100;
         if (opening < 0) throw new Error("O saldo bancário de " + item.name + " é incompatível com os movimentos manuais. Revise a aplicação antes de importar.");
         existing.opening = opening;
       } else {
         if (next.investments.some((value) => !value.sourceId && value.name === item.name)) {
           throw new Error("Já existe uma aplicação manual chamada " + item.name + ". Revise-a antes de importar os investimentos.");
         }
-        next.investments.push({ ...investment(item.name), sourceId, opening: item.balance });
+        next.investments.push({ ...investment(item.name), sourceId, opening: reportedBalance });
       }
     }
   }

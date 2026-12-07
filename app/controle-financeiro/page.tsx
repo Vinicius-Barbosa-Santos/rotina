@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { movementLabels } from "@/lib/bank-import";
+import FinancialMonthPicker from "../components/FinancialMonthPicker";
 import BankImport from "../components/BankImport";
 import type { BankSnapshot } from "@/lib/bank-types";
 import { ArrowLeft, Download, Plus, Trash2, Upload } from "lucide-react";
 import { todayKey } from "@/lib/date";
 import { readStorageJson } from "@/lib/storage";
 import {
-  budgetRow, createFinanceMonth, financeStorageKey, investment, investmentBalance, isFinanceData, money,
+  budgetRow, createFinanceMonth, financeStorageKey, investment, investmentBalance, isFinanceData, localizeFinanceData, money,
   rowActualCents, summarizeFinance, validMonth
 } from "@/lib/finance";
 import type { BudgetRow, FinanceData, FinanceMonth, Investment } from "@/lib/finance";
@@ -129,17 +131,15 @@ export default function FinancePage() {
   const [importAuthRequired, setImportAuthRequired] = useState(false);
   const [data, setData] = useState<FinanceData | null>(null);
   const [month, setMonth] = useState("");
-  const [monthInput, setMonthInput] = useState("");
   const [status, setStatus] = useState("");
 
   useEffect(() => {
     const stored = readStorageJson<unknown>(financeStorageKey, null);
-    const current = isFinanceData(stored) ? stored : initialData;
+    const current = isFinanceData(stored) ? localizeFinanceData(stored) : initialData;
     setData(current);
     const thisMonth = todayKey().slice(0, 7);
     const initialMonth = current.months[thisMonth] ? thisMonth : Object.keys(current.months).sort().pop() ?? thisMonth;
     setMonth(initialMonth);
-    setMonthInput(initialMonth);
     const importMonth = new URLSearchParams(window.location.search).get("importar");
     if (importMonth && validMonth(importMonth)) setImportRequest({ month: importMonth });
     if (stored !== null && !isFinanceData(stored)) setStatus("Os dados salvos estão em um formato inválido.");
@@ -165,7 +165,6 @@ export default function FinancePage() {
           return;
         }
         setMonth(payload.month);
-        setMonthInput(payload.month);
         setPendingImport(payload as BankSnapshot);
       } catch {
         if (!controller.signal.aborted) setImportMessage("Não foi possível carregar a prévia. Tente novamente.");
@@ -194,7 +193,6 @@ export default function FinancePage() {
 
   function selectMonth(key: string) {
     setMonth(key);
-    setMonthInput(key);
   }
 
   function save(next: FinanceData, message = "") {
@@ -231,13 +229,7 @@ export default function FinancePage() {
           <h1>Controle financeiro</h1>
           <p className="financeHint">Seus dados ficam neste navegador. Exporte um backup para transferi-los ou guardá-los.</p>
         </div>
-        <label>Mês de referência
-          <input type="month" value={monthInput} placeholder="AAAA-MM" onBlur={() => setMonthInput(month)} onChange={(event) => {
-            const key = event.target.value;
-            setMonthInput(key);
-            if (validMonth(key)) setMonth(key);
-          }} />
-        </label>
+        <FinancialMonthPicker value={month} onChange={selectMonth} />
       </header>
 
       <section className="financePanel">
@@ -272,15 +264,25 @@ export default function FinancePage() {
           ["Despesas", summary.expenses, `Previsto ${money.format(summary.plannedExpenses)}`],
           ["Saldo antes dos aportes", summary.beforeContributions, ""],
           ["Aportes", summary.contributions, `Previsto ${money.format(selected.plannedContribution)}`],
-          ["Saldo livre", summary.free, `Previsto ${money.format(summary.plannedFree)}`],
+          ["Disponível no orçamento", summary.free, `Previsto ${money.format(summary.plannedFree)}`],
+          ["Resgates de investimentos", summary.withdrawals, ""],
+          ["Pagamentos de fatura", summary.cardPayments, "Compras do cartão são despesas na data do lançamento"],
+          ["Estornos", summary.refunds, ""],
+          ["Entradas na conta", summary.cashIn, "Movimentações bancárias importadas"],
+          ["Saídas da conta", summary.cashOut, "Inclui aportes e pagamentos de fatura"],
+          ["Saldo da conta informado", selected.bankBalance ?? Number.NaN, selected.bankBalanceUpdatedAt ? `Atualizado em ${new Date(selected.bankBalanceUpdatedAt).toLocaleString("pt-BR")}` : "Importe o mês atual para consultar"],
           ["Patrimônio investido", summary.portfolio, data.goal ? `Faltam ${money.format(Math.max(0, data.goal - summary.portfolio))} para a meta` : ""]
         ].map(([label, value, hint]) => (
           <div className="financePanel financeCard" key={label}>
-            <span>{label}</span><strong className={Number(value) < 0 ? "financeWarning" : ""}>{money.format(Number(value))}</strong>
+            <span>{label}</span><strong className={Number(value) < 0 ? "financeWarning" : ""}>{Number.isFinite(Number(value)) ? money.format(Number(value)) : "Não informado"}</strong>
             {hint && <small>{hint}</small>}
           </div>
         ))}
       </section>
+      {summary.reviewAmount > 0 && <p className="bankMessage" role="status">
+        Há {money.format(summary.reviewAmount)} em movimentações a revisar. Classifique-as na prévia de importação para completar receitas, despesas e investimentos.
+      </p>}
+      <p className="financeHint">Receitas e despesas consideram os lançamentos classificados. Resgates entram no disponível do orçamento, aportes saem dele e pagamentos de fatura aparecem no fluxo da conta. O saldo informado pelo banco é a posição da conta na última atualização.</p>
       {(summary.free < 0 || summary.plannedFree < 0 || summary.expenseDifference > 0) && (
         <div className="financePanel financeWarning" role="status">
           {summary.plannedFree < 0 && <p>O orçamento previsto fecha com saldo negativo.</p>}
@@ -345,8 +347,21 @@ export default function FinancePage() {
         ))}
       </section>
 
+      {Boolean(selected.bankMovements?.length) && <section className="financePanel">
+        <h2>Movimentações importadas</h2>
+        <p className="financeHint">Use a importação para revisar a classificação. Alterações são preservadas nas atualizações automáticas.</p>
+        <div className="financeTable bankDataTable"><table>
+          <thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Categoria</th><th>Entrada / saída</th><th>Valor</th></tr></thead>
+          <tbody>{selected.bankMovements!.map((entry) => <tr key={entry.sourceId}>
+            <td>{entry.date.split("-").reverse().join("/")}</td><th scope="row">{entry.description}</th>
+            <td>{movementLabels[entry.kind]}</td><td>{entry.category}</td><td>{entry.flow === "in" ? "Entrada" : "Saída"}</td>
+            <td>{money.format(entry.amount)}</td>
+          </tr>)}</tbody>
+        </table></div>
+      </section>}
+
       <section className="financePanel">
-        <h2>Despesas por categoria</h2>
+        <h2>Despesas por categoria{summary.refunds > 0 ? " · antes dos estornos" : ""}</h2>
         {expenseBars.length ? expenseBars.map((row, index) => (
           <div className="financeBar" key={index}>
             <span>{row.name}</span>
@@ -401,7 +416,7 @@ export default function FinancePage() {
                 const imported: unknown = JSON.parse(await file.text());
                 if (!isFinanceData(imported)) throw new Error("Formato inválido");
                 if (!window.confirm("Substituir os dados financeiros deste navegador pelo conteúdo do backup?")) return;
-                save(imported, "Backup importado.");
+                save(localizeFinanceData(imported), "Backup importado.");
                 selectMonth(Object.keys(imported.months).sort().pop() ?? todayKey().slice(0, 7));
               } catch {
                 setStatus("Arquivo inválido. Selecione um backup JSON exportado pelo controle financeiro.");

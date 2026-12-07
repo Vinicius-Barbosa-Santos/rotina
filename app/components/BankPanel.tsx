@@ -1,10 +1,15 @@
 "use client";
 
 import BankOverview from "./BankOverview";
+import FinancialMonthPicker from "./FinancialMonthPicker";
 import BankFlow from "./BankFlow";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, RefreshCw, Landmark, CreditCard, ChevronDown } from "lucide-react";
+import { RefreshCw, Landmark, CreditCard, ChevronDown } from "lucide-react";
 import { todayKey } from "@/lib/date";
+import { synchronizeBankBudget } from "@/lib/bank-budget-sync";
+import { financeStorageKey } from "@/lib/finance";
+import { readStorageJson } from "@/lib/storage";
+import { bankStatusLabel } from "@/lib/bank-labels";
 import { investmentTotals } from "@/lib/bank-values";
 import type { BankSnapshot } from "@/lib/bank-types";
 
@@ -59,7 +64,18 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
         if (response.status === 401 || response.status === 403) setData(null);
         return;
       }
-      setData(payload as BankSnapshot);
+      const snapshot = payload as BankSnapshot;
+      setData(snapshot);
+      try {
+        const current = readStorageJson<unknown>(financeStorageKey, null);
+        const synchronized = synchronizeBankBudget(current, snapshot);
+        if (synchronized && JSON.stringify(synchronized) !== JSON.stringify(current)) {
+          localStorage.setItem(financeStorageKey, JSON.stringify(synchronized));
+          window.dispatchEvent(new Event("finance-budget-updated"));
+        }
+      } catch {
+        setMessage("Dados bancários consultados, mas o orçamento não pôde ser atualizado. Abra a importação para revisar.");
+      }
     } catch {
       if (!controller.signal.aborted) setMessage("Falha ao consultar o banco. Tente novamente.");
     } finally {
@@ -114,7 +130,7 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
         </button>
       </div>
       <div className="bankTabs" role="tablist" aria-label="Visões financeiras">
-        {[["overview", "Overview"], ["flow", "Fluxo"], ["assets", "Ativos"]].map(([key, label]) => (
+        {[["overview", "Visão geral"], ["flow", "Fluxo"], ["assets", "Ativos"]].map(([key, label]) => (
           <button type="button" role="tab" id={tabsId + "-" + key}
             aria-controls={tabsId + "-panel"} aria-selected={activeTab === key} tabIndex={activeTab === key ? 0 : -1}
             className={activeTab === key ? "active" : ""} key={key} onClick={() => setActiveTab(key)}
@@ -136,29 +152,11 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
         ))}
       </div>
       <div className="bankToolbar">
-        <div className="bankMonthPicker">
-          <CalendarDays size={17} aria-hidden />
-          <label><span>Mês</span>
-            <select aria-label="Mês das movimentações" value={month.slice(5)} disabled={loading} onChange={(event) => {
-              setMonth(month.slice(0, 4) + "-" + event.target.value);
-              setData(null);
-              setMessage("");
-            }}>
-              {["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
-                .map((name, index) => <option key={name} value={String(index + 1).padStart(2, "0")}>{name}</option>)}
-            </select>
-          </label>
-          <label><span>Ano</span>
-            <select aria-label="Ano das movimentações" value={month.slice(0, 4)} disabled={loading} onChange={(event) => {
-              setMonth(event.target.value + month.slice(4));
-              setData(null);
-              setMessage("");
-            }}>
-              {Array.from({ length: 61 }, (_, index) => Number(month.slice(0, 4)) - 30 + index)
-                .map((year) => <option key={year} value={year}>{year}</option>)}
-            </select>
-          </label>
-        </div>
+        <FinancialMonthPicker value={month} disabled={loading} onChange={(next) => {
+          setMonth(next);
+          setData(null);
+          setMessage("");
+        }} />
         <p className="financeHint">Consulta automática ao abrir e a cada 5 minutos com a página visível. A origem dos dados é atualizada pelo Meu Pluggy.</p>
       </div>
       {message && <p className="bankMessage" role="status">{message}</p>}
@@ -168,7 +166,7 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
       {data && (
         <>
           <p className="financeHint">
-            Estado da conexão: {data.status} · Atualização na origem: {dateLabel(data.updatedAt)}
+            Estado da conexão: {bankStatusLabel(data.status)} · Atualização na origem: {dateLabel(data.updatedAt)}
             {" · Consulta: "}{dateLabel(data.fetchedAt)}
           </p>
           {data.warnings.map((warning) => <p className="financeWarning" role="status" key={warning}>{warning}</p>)}
@@ -187,7 +185,7 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
                 <div className="financeTable bankDataTable"><table>
                   <thead><tr><th>Aplicação</th><th>Estado</th><th>Valor bruto</th><th>Saldo líquido</th><th>IR informado</th><th>IOF informado</th></tr></thead>
                   <tbody>{filteredInvestments.map((item) => (
-                    <tr key={item.id}><th scope="row">{item.name}</th><td>{item.status}</td><td>{currency(item.grossBalance ?? null, item.currency)}</td><td>{currency(item.balance, item.currency)}</td><td>{currency(item.incomeTax ?? null, item.currency)}</td><td>{currency(item.financialTax ?? null, item.currency)}</td></tr>
+                    <tr key={item.id}><th scope="row">{item.name}</th><td>{bankStatusLabel(item.status)}</td><td>{currency(item.grossBalance ?? null, item.currency)}</td><td>{currency(item.balance, item.currency)}</td><td>{currency(item.incomeTax ?? null, item.currency)}</td><td>{currency(item.financialTax ?? null, item.currency)}</td></tr>
                   ))}</tbody>
                 </table></div>
                 {!filteredInvestments.length && <p className="bankEmpty">Nenhum investimento encontrado.</p>}
