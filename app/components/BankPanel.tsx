@@ -3,8 +3,7 @@
 import BankOverview from "./BankOverview";
 import BankFlow from "./BankFlow";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
-import { CalendarDays, RefreshCw, Landmark, CreditCard, ChevronDown, ExternalLink } from "lucide-react";
+import { CalendarDays, RefreshCw, Landmark, CreditCard, ChevronDown } from "lucide-react";
 import { todayKey } from "@/lib/date";
 import type { BankSnapshot } from "@/lib/bank-types";
 
@@ -217,10 +216,13 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
               </details>
             </>
           )}
-          {visible && onImportRequested && <button className="bankRefreshButton" type="button" onClick={() => onImportRequested(data)}>
-            Preencher controle com estes dados
-          </button>}
-          <Link className="bankProviderLink" href="https://meu.pluggy.ai">Abrir Meu Pluggy <ExternalLink size={14} aria-hidden /></Link>
+          {visible && onImportRequested && (
+            <div className="bankPanelActions">
+              <button className="bankRefreshButton" type="button" onClick={() => onImportRequested(data)}>
+                Preencher controle com estes dados
+              </button>
+            </div>
+          )}
         </>
       )}
       </div>

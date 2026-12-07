@@ -831,20 +831,6 @@
   color: #4ade80;
 }
 
-.bankProviderLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 18px;
-  color: var(--muted);
-  font-size: 12px;
-  text-decoration: none;
-}
-
-.bankProviderLink:hover {
-  color: #c4b5fd;
-}
-
 @media (max-width: 600px) {
   .bankBillsTable thead {
     display: none;
@@ -944,4 +930,28 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.bankPanelActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.bankPanelActions > button {
+  min-height: 44px;
+}
+
+.millionPlan > .millionFinanceLink {
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .bankPanelActions > button {
+    width: 100%;
+    justify-content: center;
+  }
 }
