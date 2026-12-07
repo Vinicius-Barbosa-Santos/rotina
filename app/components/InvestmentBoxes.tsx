@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, SlidersHorizontal, TrendingUp, Wallet } from "lucide-react";
+import { SlidersHorizontal, TrendingUp, Wallet } from "lucide-react";
 import type { BankInvestment } from "@/lib/bank-types";
 import { money } from "@/lib/finance";
 import { investmentTotals } from "@/lib/bank-values";
 import { portfolioReturn } from "@/lib/portfolio-return";
 import { readStorageJson } from "@/lib/storage";
 
-export default function InvestmentBoxes({ investments, visible, selic, cdiDaily, cdiDate, cdiFallback, onRefresh }: {
-  investments: BankInvestment[]; visible: boolean; selic: number; cdiDaily: number | null; cdiDate?: string; cdiFallback?: boolean; onRefresh?: () => void;
+export default function InvestmentBoxes({ investments, visible, selic, cdiDaily, cdiDate, cdiFallback, onRefresh, refreshing, feedback }: {
+  investments: BankInvestment[]; visible: boolean; selic: number; cdiDaily: number | null; cdiDate?: string; cdiFallback?: boolean; onRefresh?: () => void; refreshing?: boolean; feedback?: string;
 }) {
   const [taxRate, setTaxRate] = useState(22.5);
   useEffect(() => {
@@ -48,12 +48,12 @@ export default function InvestmentBoxes({ investments, visible, selic, cdiDaily,
       <span className="incomeBadge"><TrendingUp size={14} aria-hidden /> Simulação mensal</span>
     </header>
     {cdiDate && <div className="incomeRateStatus" role="status"><span>{cdiFallback ? "Usando última referência de CDI disponível" : "CDI consultado no Banco Central"} · {cdiDate.split("-").reverse().join("/")}</span>
-      {onRefresh && <button type="button" onClick={onRefresh}>Atualizar taxa</button>}</div>}
+      {onRefresh && <button type="button" onClick={onRefresh} disabled={refreshing} aria-busy={refreshing}>{refreshing ? "Consultando…" : "Atualizar taxa"}</button>}</div>}
+    {feedback && <p className="incomeDisclaimer" role="status">{feedback}</p>}
     <div className="incomeTotal">
       <div className="incomeTotalIcon"><Wallet size={24} aria-hidden /></div>
       <div><span>Líquido mensal estimado · total</span><strong>{display(netTotal)}<small>/ mês</small></strong>
         <p>{complete ? `Após IR hipotético de ${taxRate.toLocaleString("pt-BR")}%` : "Faltam saldos ou taxas para calcular o total completo"}</p></div>
-      <ArrowUpRight className="incomeTotalArrow" size={30} aria-hidden />
     </div>
     <dl className="incomeTotalBreakdown">
       <div><dt>Rendimento bruto total / mês</dt><dd>{display(grossTotal)}</dd></div>

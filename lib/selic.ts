@@ -23,8 +23,8 @@ export function createSelicReader(fetcher: typeof fetch = fetch, clock = () => n
   let cached: SelicQuote | null = null;
   let expires = 0;
   let pending: Promise<{ quote: SelicQuote; stale: boolean }> | null = null;
-  return async function read() {
-    if (cached && clock().getTime() < expires) return { quote: cached, stale: false };
+  return async function read(force = false) {
+    if (!force && cached && clock().getTime() < expires) return { quote: cached, stale: false };
     if (pending) return pending;
     pending = (async () => {
       try {

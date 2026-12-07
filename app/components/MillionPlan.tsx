@@ -39,6 +39,8 @@ export default function MillionPlan() {
   const [selicState, setSelicState] = useState<"loading" | "updated" | "fallback">("loading");
   const [investments, setInvestments] = useState<BankInvestment[]>([]);
   const [cdi, setCdi] = useState<SelicQuote>(fallbackCdi);
+  const [ratesLoading, setRatesLoading] = useState(false);
+  const [rateFeedback, setRateFeedback] = useState("");
   const [rateRefresh, setRateRefresh] = useState(0);
   const [cdiStale, setCdiStale] = useState(true);
   const marketRate = selic?.rate ?? benchmarkRate;
@@ -66,11 +68,14 @@ export default function MillionPlan() {
     if (isSelicQuote(storedCdi) && storedCdi.date >= fallbackCdi.date) setCdi(storedCdi);
     const controller = new AbortController();
     let busy = false;
+    let force = rateRefresh > 0;
     async function refresh() {
       if (busy || document.visibilityState === "hidden") return;
       busy = true;
+      setRatesLoading(true);
+      setRateFeedback("");
       try {
-        const response = await fetch("/api/finance/selic", { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/finance/selic" + (force ? "?refresh=1" : ""), { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Selic unavailable");
         const result = await response.json();
         if (controller.signal.aborted) return;
@@ -82,11 +87,12 @@ export default function MillionPlan() {
         if (result.cdi && isSelicQuote(result.cdi.quote)) {
           setCdi((previous) => previous.date > result.cdi.quote.date ? previous : result.cdi.quote);
           setCdiStale(Boolean(result.cdi.stale));
+          setRateFeedback(result.cdi.stale ? "O Banco Central não respondeu. Mantida a última taxa disponível." : `Consulta concluída às ${new Date(result.cdi.quote.checkedAt).toLocaleTimeString("pt-BR")}. Se o Banco Central não publicou uma nova taxa, o valor permanece igual.`);
           try { localStorage.setItem("rotina_cdi_v1", JSON.stringify(result.cdi.quote)); } catch { /* Optional cache. */ }
-        } else setCdiStale(true);
+        } else { setCdiStale(true); setRateFeedback("Não foi possível atualizar o CDI. Mantida a última referência disponível."); }
       } catch {
-        if (!controller.signal.aborted) { setSelicState("fallback"); setCdiStale(true); }
-      } finally { busy = false; }
+        if (!controller.signal.aborted) { setSelicState("fallback"); setCdiStale(true); setRateFeedback("Falha ao consultar as taxas. Tente novamente; a última referência foi mantida."); }
+      } finally { busy = false; force = false; if (!controller.signal.aborted) setRatesLoading(false); }
     }
     void refresh();
     const interval = window.setInterval(() => void refresh(), 60 * 60 * 1000);
@@ -163,7 +169,7 @@ export default function MillionPlan() {
         <div className="financeCard"><span>Meta patrimonial</span><strong>{showMoney(plan.targetBalance)}</strong></div>
       </div>
       {bankBalance && <p className="financeHint">Saldo dos investimentos informado na origem em {new Date(bankBalance.date).toLocaleString("pt-BR")}.</p>}
-      <InvestmentBoxes investments={investments} visible={visible} selic={marketRate} cdiDaily={cdi.rate} cdiDate={cdi.date} cdiFallback={cdiStale} onRefresh={() => setRateRefresh((value) => value + 1)} />
+      <InvestmentBoxes investments={investments} visible={visible} selic={marketRate} cdiDaily={cdi.rate} cdiDate={cdi.date} cdiFallback={cdiStale} refreshing={ratesLoading} feedback={rateFeedback} onRefresh={() => setRateRefresh((value) => value + 1)} />
       {visible && <div className="millionOverallProgress">
         <div><span>Progresso até sua meta</span><strong>{Math.min(100, currentBalance / plan.targetBalance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</strong></div>
         <progress aria-label="Progresso real até sua meta" max={plan.targetBalance} value={Math.min(plan.targetBalance, currentBalance)} />

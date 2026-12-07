@@ -34,3 +34,15 @@ test("propagates failure if no quote has ever been received", async () => {
   const read = createSelicReader((async () => new Response("", { status: 503 })) as typeof fetch);
   await assert.rejects(read());
 });
+test("manual refresh bypasses valid cache and receives a changed rate", async () => {
+  let calls = 0;
+  const read = createSelicReader((async () => {
+    calls++;
+    return new Response(JSON.stringify([{ data: "07/12/2026", valor: calls === 1 ? "13.75" : "13.50" }]));
+  }) as typeof fetch, () => now);
+  assert.equal((await read()).quote.rate, 13.75);
+  assert.equal((await read()).quote.rate, 13.75);
+  assert.equal(calls, 1);
+  assert.equal((await read(true)).quote.rate, 13.5);
+  assert.equal(calls, 2);
+});
