@@ -1,5 +1,6 @@
 "use client";
 
+import FixedExpenses from "./FixedExpenses";
 import { ChevronLeft, ChevronRight, Receipt, Clock3 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { money, financeStorageKey, isFinanceData, type FinanceData } from "@/lib/finance";
@@ -143,6 +144,7 @@ export default function AutomaticFinanceControl({ month, visible, snapshot, onMo
             </article>
           ))}
         </div>
+        <FixedExpenses entries={report.entries} visible={visible} />
         <section className="cashFlowMonthSection">
           <div className="cashFlowMonthHeading">
             <div className="cashFlowMonthNavigation">

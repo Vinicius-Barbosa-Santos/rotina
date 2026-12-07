@@ -1315,3 +1315,16 @@
 .bankWeeklySpending ul { padding: 0; margin: 12px 0 0; list-style: none; }
 .bankWeeklySpending li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding: 9px 0; border-top: 1px solid #292d3a; font-size: 11px; }
 .bankWeeklySpending b { white-space: nowrap; }
+
+.fixedExpenses { margin: 20px 0; }
+.fixedExpenses > .financeHeading > strong { font-size: 24px; color: #c4b5fd; }
+.fixedExpenseRow { display: grid; grid-template-columns: auto minmax(0, 2fr) minmax(120px, 1fr) auto; gap: 14px; align-items: end; padding: 14px 0; border-top: 1px solid #292d3a; }
+.fixedExpenseRow label { font-size: 12px; }
+.fixedExpenseRow label:first-child, .fixedExpenseCandidate { display: flex; align-items: center; gap: 10px; }
+.fixedExpenses input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; }
+.fixedExpenses > details { margin: 18px 0; }
+.fixedExpenses summary { cursor: pointer; }
+.fixedExpenseCandidate { padding: 12px 0; font-size: 12px; border-top: 1px solid #292d3a; }
+.fixedExpenseCandidate span { overflow-wrap: anywhere; flex: 1; }
+.fixedExpenseCandidate b { white-space: nowrap; }
+@media (max-width: 700px) { .fixedExpenseRow { grid-template-columns: 1fr; } }
