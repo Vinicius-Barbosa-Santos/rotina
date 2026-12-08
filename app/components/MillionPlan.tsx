@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { fallbackCdi, projectDatedWealth, validPlanDate, ageOnDate, benchmarkRate, benchmarkDate, benchmarkSource } from "@/lib/wealth-projection";
 import { isSelicQuote, type SelicQuote } from "@/lib/selic";
+import { investmentReference } from "@/lib/investment-reference";
 import { money } from "@/lib/finance";
 import { investmentTotals } from "@/lib/bank-values";
 import { portfolioReturn } from "@/lib/portfolio-return";
@@ -168,7 +169,7 @@ export default function MillionPlan() {
         <div className="financeCard"><span>Seu aporte mensal</span><strong>{showMoney(monthlyContribution)}</strong></div>
         <div className="financeCard"><span>Meta patrimonial</span><strong>{showMoney(plan.targetBalance)}</strong></div>
       </div>
-      {bankBalance && <p className="financeHint">Saldo dos investimentos informado na origem em {new Date(bankBalance.date).toLocaleString("pt-BR")}.</p>}
+      {bankBalance && <p className="financeHint">{investmentReference(investments)}. Atualização da conexão: {new Date(bankBalance.date).toLocaleString("pt-BR")}.</p>}
       <InvestmentBoxes investments={investments} visible={visible} selic={marketRate} cdiDaily={cdi.rate} cdiDate={cdi.date} cdiFallback={cdiStale} refreshing={ratesLoading} feedback={rateFeedback} onRefresh={() => setRateRefresh((value) => value + 1)} />
       {visible && <div className="millionOverallProgress">
         <div><span>Progresso até sua meta</span><strong>{Math.min(100, currentBalance / plan.targetBalance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</strong></div>

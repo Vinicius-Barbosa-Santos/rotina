@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { SlidersHorizontal, TrendingUp, Wallet } from "lucide-react";
 import type { BankInvestment } from "@/lib/bank-types";
+import { investmentReference } from "@/lib/investment-reference";
 import { money } from "@/lib/finance";
 import { investmentTotals } from "@/lib/bank-values";
 import { portfolioReturn } from "@/lib/portfolio-return";
@@ -75,6 +76,7 @@ export default function InvestmentBoxes({ investments, visible, selic, cdiDaily,
           <div><dt>Taxa anual estimada</dt><dd>{visible ? box.result.annualRate === null ? "Indisponível" : `${box.result.annualRate.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%` : "••••••"}</dd></div>
         </dl>
         <ul>{box.items.map((item) => <li key={item.id}>{item.name} · {display(item.grossBalance ?? item.balance)}</li>)}</ul>
+        <p>{investmentReference(box.items)}</p>
         <p>Posições agrupadas pela taxa informada; o nome da caixinha pode não ser fornecido pelo banco.</p>
       </details>
     </article>)}</div>

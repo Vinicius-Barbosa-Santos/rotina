@@ -162,6 +162,7 @@ async function loadSnapshot(month: string, months: number): Promise<BankSnapshot
     })),
     investments: investments.filter((row) => row.status !== "TOTAL_WITHDRAWAL").map((row) => ({
       id: textValue(row.id), name: textValue(row.name), balance: numberValue(row.balance),
+      referenceDate: textValue(row.date) || null,
       rate: numberValue(row.rate), rateType: textValue(row.rateType) || null, fixedAnnualRate: numberValue(row.fixedAnnualRate),
       grossBalance: numberValue(row.amount), incomeTax: numberValue(row.taxes), financialTax: numberValue(row.taxes2),
       currency: textValue(row.currencyCode, "BRL"), status: textValue(row.status), type: textValue(row.type)

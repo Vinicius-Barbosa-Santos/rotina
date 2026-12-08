@@ -185,9 +185,9 @@ export default function BankPanel({ visible, onUseInvestmentBalance, onImportReq
               <div>
 
                 <div className="financeTable bankDataTable"><table>
-                  <thead><tr><th>Aplicação</th><th>Estado</th><th>Valor bruto</th><th>Saldo líquido</th><th>IR informado</th><th>IOF informado</th></tr></thead>
+                  <thead><tr><th>Aplicação</th><th>Data da posição</th><th>Estado</th><th>Valor bruto</th><th>Saldo líquido</th><th>IR informado</th><th>IOF informado</th></tr></thead>
                   <tbody>{filteredInvestments.map((item) => (
-                    <tr key={item.id}><th scope="row">{item.name}</th><td>{bankStatusLabel(item.status)}</td><td>{currency(item.grossBalance ?? null, item.currency)}</td><td>{currency(item.balance, item.currency)}</td><td>{currency(item.incomeTax ?? null, item.currency)}</td><td>{currency(item.financialTax ?? null, item.currency)}</td></tr>
+                    <tr key={item.id}><th scope="row">{item.name}</th><td>{item.referenceDate ? item.referenceDate.slice(0, 10).split("-").reverse().join("/") : "Não informada"}</td><td>{bankStatusLabel(item.status)}</td><td>{currency(item.grossBalance ?? null, item.currency)}</td><td>{currency(item.balance, item.currency)}</td><td>{currency(item.incomeTax ?? null, item.currency)}</td><td>{currency(item.financialTax ?? null, item.currency)}</td></tr>
                   ))}</tbody>
                 </table></div>
                 {!filteredInvestments.length && <p className="bankEmpty">Nenhum investimento encontrado.</p>}

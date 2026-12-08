@@ -5,6 +5,7 @@ import { Building2, CreditCard, TrendingUp } from "lucide-react";
 import type { BankSnapshot } from "@/lib/bank-types";
 import { investmentTotals } from "@/lib/bank-values";
 import { weeklySpending } from "@/lib/weekly-spending";
+import { investmentReference } from "@/lib/investment-reference";
 import { money } from "@/lib/finance";
 
 const investmentLabels: Record<string, string> = {
@@ -126,6 +127,8 @@ export default function BankOverview({ data, visible }: { data: BankSnapshot; vi
           <h3><TrendingUp size={16} /> Investimentos · {investmentValues.basis}</h3>
           <strong className="bankOverviewTotal">{amount(investmentTotal, visible)}</strong>
           <p className="financeHint">{investments.length} posições em reais disponíveis</p>
+          <p className="financeHint">{investmentReference(investments)}</p>
+          <p className="financeHint">O saldo reflete a posição fornecida pelo banco; uma nova consulta pode retornar a mesma posição.</p>
           {visible && investmentValues.net !== null && investmentValues.gross !== null && (
             <p className="financeHint">Líquido informado {money.format(investmentValues.net)}</p>
           )}
