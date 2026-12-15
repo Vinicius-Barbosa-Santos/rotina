@@ -14,6 +14,7 @@ import type { BankInvestment } from "@/lib/bank-types";
 import type { BankSnapshot } from "@/lib/bank-types";
 import BankPanel from "./BankPanel";
 import InvestmentBoxes from "./InvestmentBoxes";
+import EditableAmount from "./EditableAmount";
 import { readStorageJson } from "@/lib/storage";
 
 type Plan = { birthDate: string; startDate: string; monthlyContribution: number; targetBalance: number; balance: number };
@@ -246,10 +247,10 @@ export default function MillionPlan() {
             const startDate = event.currentTarget.value;
             if (validPlanDate(startDate) && startDate >= plan.birthDate) save({ ...plan, startDate });
           }} /></label>
-          <label>Quero ter (R$)<input type="number" min={0.01} max={1e12} step="0.01" value={plan.targetBalance}
-            onChange={(event) => { if (event.currentTarget.validity.valid && event.currentTarget.value !== "") save({ ...plan, targetBalance: event.currentTarget.valueAsNumber }); }} /></label>
-          <label>Quanto posso investir por mês (R$)<input type="number" min={0} max={1e9} step="0.01" value={plan.monthlyContribution}
-            onChange={(event) => { if (event.currentTarget.validity.valid && event.currentTarget.value !== "") save({ ...plan, monthlyContribution: event.currentTarget.valueAsNumber }); }} /></label>
+          <label>Quero ter (R$)<EditableAmount min={0.01} max={1e12} value={plan.targetBalance}
+            onChange={(targetBalance) => save({ ...plan, targetBalance })} /></label>
+          <label>Quanto posso investir por mês (R$)<EditableAmount max={1e9} value={plan.monthlyContribution}
+            onChange={(monthlyContribution) => save({ ...plan, monthlyContribution })} /></label>
         </div>
       </details>}
       <BankPanel visible={visible} onSnapshot={updateBankBalance} onUseInvestmentBalance={(balance) => save({ ...plan, balance })}

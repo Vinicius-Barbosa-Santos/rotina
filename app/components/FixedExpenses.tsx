@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import EditableAmount from "./EditableAmount";
 import { money } from "@/lib/finance";
 import { readStorageJson } from "@/lib/storage";
 import { fixedExpensesKey, fixedExpenseTotal, isFixedExpenses, type FixedExpense } from "@/lib/fixed-expenses";
@@ -29,9 +30,8 @@ export default function FixedExpenses({ entries, visible }: { entries: Entry[]; 
       {rows.map((row) => <div className="fixedExpenseRow" key={row.id}>
         <label><input type="checkbox" checked={row.active} onChange={(event) => save(rows.map((item) => item.id === row.id ? { ...item, active: event.target.checked } : item))} />Custo fixo ativo</label>
         <label>Despesa<input value={row.name} onChange={(event) => save(rows.map((item) => item.id === row.id ? { ...item, name: event.target.value } : item))} /></label>
-        <label>Valor mensal (R$)<input type="number" min={0} max={1e9} step="0.01" value={row.amount} onChange={(event) => {
-          if (event.currentTarget.validity.valid && event.currentTarget.value !== "") save(rows.map((item) => item.id === row.id ? { ...item, amount: event.currentTarget.valueAsNumber } : item));
-        }} /></label>
+        <label>Valor mensal (R$)<EditableAmount max={1e9} value={row.amount}
+          onChange={(amount) => save(rows.map((item) => item.id === row.id ? { ...item, amount } : item))} /></label>
         <button type="button" onClick={() => save(rows.filter((item) => item.id !== row.id))}>Remover</button>
       </div>)}
       {!rows.length && <p className="financeHint">Nenhum custo fixo confirmado. Você pode cadastrar aluguel, internet, energia, academia e assinaturas, conforme sua realidade.</p>}
