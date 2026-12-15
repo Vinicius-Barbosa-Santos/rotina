@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  getGuideProgressKey,
   getSectionScheduleLabel,
   getVisibleItems,
   routineReferenceSections,
@@ -265,5 +266,20 @@ test("functional adult section is a permanent, categorized reference guide", () 
 test("removed optional sections are no longer part of the routine", () => {
   for (const key of ["saturday", "finance", "relationships", "sunday-review"]) {
     assert.equal(routineSections.some((item) => item.key === key), false);
+  }
+});
+
+
+test("competency roadmap separates prior checks and provides evidence-driven 2027 milestones", () => {
+  const roadmap = routineSections.find((section) => section.key === "professional-roadmap")!;
+  const other = routineSections.find((section) => section.key === "career")!;
+  assert.notEqual(getGuideProgressKey(roadmap), roadmap.key);
+  assert.equal(getGuideProgressKey(other), other.key);
+  const savedChecks = { [roadmap.key]: ["0:0"] };
+  assert.equal(savedChecks[getGuideProgressKey(roadmap)], undefined);
+  assert.deepEqual(savedChecks[roadmap.key], ["0:0"]);
+  const content = roadmap.referenceGroups!.map((group) => group.title + " " + group.note + " " + group.items.join(" ")).join(" ");
+  for (const expected of ["1º trimestre/2027", "2º trimestre/2027", "3º trimestre/2027", "4º trimestre/2027", "dez casos", "cinco minutos", "readiness", "único efeito"]) {
+    assert.ok(content.includes(expected), expected);
   }
 });

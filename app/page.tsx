@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CalendarDays, Flame, GraduationCap, Loader2, Wallet } from "lucide-react";
 import {
+  getGuideProgressKey,
   getVisibleItems,
   isReferenceSection,
   routineReferenceSections,
@@ -1455,7 +1456,7 @@ export default function HomePage() {
                   newItem={newRoutineItems[section.key] ?? ""}
                   onToggleSection={() => toggleSection(section.key)}
                   onToggleItem={(key) => toggleItem(section.key, key)}
-                  onToggleGuideItem={(key) => toggleGuideItem(section.key, key)}
+                  onToggleGuideItem={(key) => toggleGuideItem(getGuideProgressKey(section), key)}
                   onDeleteItem={(item) => deleteRoutineItem(section.key, item)}
                   onEditItem={(item, label, icon) => updateRoutineItem(section.key, item.key, label, icon)}
                   onNewItemChange={(value) => setNewRoutineItems((current) => ({ ...current, [section.key]: value }))}
@@ -1481,13 +1482,13 @@ export default function HomePage() {
                     section={section}
                     items={[]}
                     doneItems={emptyItemKeys}
-                    guideDoneItems={new Set(routinePrefs.guideChecks[section.key] ?? [])}
+                    guideDoneItems={new Set(routinePrefs.guideChecks[getGuideProgressKey(section)] ?? [])}
                     isOpen={openSections.has(section.key)}
                     time={section.time}
                     newItem=""
                     onToggleSection={() => toggleSection(section.key)}
                     onToggleItem={() => undefined}
-                    onToggleGuideItem={(key) => toggleGuideItem(section.key, key)}
+                    onToggleGuideItem={(key) => toggleGuideItem(getGuideProgressKey(section), key)}
                     onDeleteItem={() => undefined}
                     onEditItem={() => undefined}
                     onNewItemChange={() => undefined}
