@@ -1374,3 +1374,12 @@
 .incomeTotalBreakdown dd { margin: 0; font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .incomeTotalBreakdown > div:last-child dd { color: #b5f4da; }
 @media (max-width: 600px) { .incomeTotalBreakdown { grid-template-columns: 1fr; } }
+
+.planMonthlyComposition { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: center; padding: 20px; margin: 18px 0; border: 1px solid #39334f; border-radius: 16px; background: #171a29; }
+.planMonthlyComposition > div { display: grid; gap: 9px; min-width: 0; }
+.planMonthlyComposition span, .planMonthlyComposition small { font-size: 12px; color: #a5b0c5; }
+.planMonthlyComposition strong { font-size: 24px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.planMonthlyComposition .planCompositionSymbol { font-size: 22px; color: #ad9cdd; }
+.planCompositionTotal strong { color: #a7f3d0; }
+.planMonthlyComposition > p { grid-column: 1 / -1; margin: 4px 0 0; font-size: 11px; line-height: 1.7; color: #9ca9bd; }
+@media (max-width: 700px) { .planMonthlyComposition { grid-template-columns: 1fr; } .planMonthlyComposition .planCompositionSymbol { text-align: center; } }

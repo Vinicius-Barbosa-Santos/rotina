@@ -134,6 +134,8 @@ export default function MillionPlan() {
   const currentAge = ageOnDate(plan.birthDate, today);
   const remainingGoal = Math.max(0, plan.targetBalance - currentBalance);
   const monthlyContribution = plan.monthlyContribution;
+  const estimatedMonthlyReturn = currentBalance * Math.expm1(Math.log1p(rate / 100) / 12);
+  const estimatedMonthlyGrowth = monthlyContribution + estimatedMonthlyReturn;
   const projection = projectDatedWealth(currentBalance, monthlyContribution, plan.targetBalance, rate, today, plan.startDate);
   const targetDate = projection.targetDate;
   const displayedRows = projection.points.filter((_, index, all) => index === 0 || index % 12 === 0 || index === all.length - 1)
@@ -170,6 +172,14 @@ export default function MillionPlan() {
         <div className="financeCard"><span>Meta patrimonial</span><strong>{showMoney(plan.targetBalance)}</strong></div>
       </div>
       {bankBalance && <p className="financeHint">{investmentReference(investments)}. Atualização da conexão: {new Date(bankBalance.date).toLocaleString("pt-BR")}.</p>}
+      <div className="planMonthlyComposition" aria-label="Composição do crescimento mensal estimado">
+        <div><span>Seu aporte mensal</span><strong>{showMoney(monthlyContribution)}</strong><small>Dinheiro novo, a partir de {dateLabel(plan.startDate)}</small></div>
+        <span className="planCompositionSymbol" aria-hidden>+</span>
+        <div><span>Rendimento bruto mensal estimado</span><strong>{showMoney(estimatedMonthlyReturn)}</strong><small>Calculado sobre o patrimônio atual</small></div>
+        <span className="planCompositionSymbol" aria-hidden>=</span>
+        <div className="planCompositionTotal"><span>Crescimento mensal estimado</span><strong>{showMoney(estimatedMonthlyGrowth)}</strong><small>Aporte + rendimentos reinvestidos</small></div>
+        <p>A projeção abaixo já reinveste os rendimentos e soma seu aporte nas datas planejadas. O total acima é uma referência mensal com o saldo e a taxa atuais, válida após o início dos aportes; varia com o patrimônio e não é um aporte adicional. Valores brutos, antes de impostos e taxas.</p>
+      </div>
       <InvestmentBoxes investments={investments} visible={visible} selic={marketRate} cdiDaily={cdi.rate} cdiDate={cdi.date} cdiFallback={cdiStale} refreshing={ratesLoading} feedback={rateFeedback} onRefresh={() => setRateRefresh((value) => value + 1)} />
       {visible && <div className="millionOverallProgress">
         <div><span>Progresso até sua meta</span><strong>{Math.min(100, currentBalance / plan.targetBalance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</strong></div>
