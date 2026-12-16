@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Building2, CreditCard, TrendingUp } from "lucide-react";
 import type { BankSnapshot } from "@/lib/bank-types";
 import { investmentTotals } from "@/lib/bank-values";
+import { bankWealth } from "@/lib/bank-wealth";
 import { weeklySpending } from "@/lib/weekly-spending";
 import { investmentReference } from "@/lib/investment-reference";
 import { money } from "@/lib/finance";
@@ -39,6 +40,7 @@ export default function BankOverview({ data, visible }: { data: BankSnapshot; vi
   const investments = data.investments.filter((item) => item.currency === "BRL");
   const [selectedAccount, setSelectedAccount] = useState("");
   const account = banks.find((item) => item.id === selectedAccount) ?? banks[0];
+  const wealth = bankWealth(data);
   const bankTotal = total(banks);
   const spending = weeklySpending(bankTotal, today);
   const dateLabel = (date: string) => date.split("-").reverse().join("/");
@@ -77,6 +79,21 @@ export default function BankOverview({ data, visible }: { data: BankSnapshot; vi
 
   return (
     <div className="bankOverview">
+      <section className="bankWealthSummary" aria-labelledby="bank-wealth-title">
+        <div className="financeHeading"><div><p className="eyebrow">CONTAS + INVESTIMENTOS</p><h3 id="bank-wealth-title">Seu patrimônio total</h3></div></div>
+        <div className="bankWealthGrid">
+          <article className="bankWealthCard"><span>Total bruto</span><strong>{amount(wealth.totalGross, visible)}</strong>
+            <dl><div><dt>Saldo nas contas</dt><dd>{amount(wealth.cash, visible)}</dd></div>
+              <div><dt>Investimentos brutos</dt><dd>{amount(wealth.investmentGross, visible)}</dd></div></dl>
+          </article>
+          <article className="bankWealthCard bankWealthNet"><span>Total líquido informado</span><strong>{amount(wealth.totalNet, visible)}</strong>
+            <dl><div><dt>Saldo nas contas</dt><dd>{amount(wealth.cash, visible)}</dd></div>
+              <div><dt>Investimentos líquidos</dt><dd>{amount(wealth.investmentNet, visible)}</dd></div></dl>
+          </article>
+        </div>
+        <p className="financeHint">Soma dos saldos em reais recebidos pela integração. O líquido considera os descontos informados nos investimentos, antes de descontar faturas e outras dívidas; investimentos podem ter restrições de resgate.</p>
+        {(wealth.totalGross === null || wealth.totalNet === null) && <p className="financeHint">Faltam saldos completos para calcular um ou ambos os totais. Valores ausentes não são considerados zero.</p>}
+      </section>
       <div className="bankOverviewGrid">
         <article className="bankOverviewCard">
           <h3><Building2 size={16} /> Contas bancárias</h3>

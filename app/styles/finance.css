@@ -1383,3 +1383,18 @@
 .planCompositionTotal strong { color: #a7f3d0; }
 .planMonthlyComposition > p { grid-column: 1 / -1; margin: 4px 0 0; font-size: 11px; line-height: 1.7; color: #9ca9bd; }
 @media (max-width: 700px) { .planMonthlyComposition { grid-template-columns: 1fr; } .planMonthlyComposition .planCompositionSymbol { text-align: center; } }
+
+.bankWealthSummary { margin: 0 0 22px; }
+.bankWealthSummary .eyebrow { margin: 0 0 6px; font-size: 10px; color: #a99acb; letter-spacing: .12em; }
+.bankWealthSummary h3 { margin: 0; font-size: 21px; }
+.bankWealthGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.bankWealthCard { border: 1px solid #44365e; background: linear-gradient(120deg, #242037, #151925); border-radius: 18px; padding: 24px; min-width: 0; }
+.bankWealthCard > span { font-size: 13px; color: #c1b8d6; }
+.bankWealthCard > strong { display: block; margin: 12px 0 22px; font-size: clamp(26px, 3vw, 36px); color: #e7ddff; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.bankWealthNet { border-color: #31574b; background: linear-gradient(120deg, #19342d, #131e24); }
+.bankWealthNet > strong { color: #b5f4da; }
+.bankWealthCard dl { display: grid; gap: 10px; border-top: 1px solid #ffffff14; padding-top: 16px; margin: 0; }
+.bankWealthCard dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+.bankWealthCard dt { color: #a1aec2; }
+.bankWealthCard dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 650px) { .bankWealthGrid { grid-template-columns: 1fr; } .bankWealthCard { padding: 20px; } }
