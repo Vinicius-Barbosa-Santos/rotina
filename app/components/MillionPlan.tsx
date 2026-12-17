@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
-import { fallbackCdi, projectDatedWealth, validPlanDate, ageOnDate, benchmarkRate, benchmarkDate, benchmarkSource } from "@/lib/wealth-projection";
+import { fallbackCdi, netReturnRates, projectDatedWealth, validPlanDate, ageOnDate, benchmarkRate, benchmarkDate, benchmarkSource } from "@/lib/wealth-projection";
 import { isSelicQuote, type SelicQuote } from "@/lib/selic";
 import { investmentReference } from "@/lib/investment-reference";
 import { money } from "@/lib/finance";
@@ -34,6 +34,7 @@ function isPlan(value: unknown): value is Plan {
 export default function MillionPlan() {
   const router = useRouter();
   const [plan, setPlan] = useState<Plan>(defaults);
+  const [taxRate, setTaxRate] = useState(22.5);
   const [visible, setVisible] = useState(false);
   const [ready, setReady] = useState(false);
   const [bankBalance, setBankBalance] = useState<{ amount: number; date: string; basis: string } | null>(null);
@@ -55,6 +56,8 @@ export default function MillionPlan() {
     const stored = readStorageJson<unknown>(storageKey, null);
     if (isPlan(stored)) setPlan({ ...defaults, ...stored });
     setVisible(readStorageJson<boolean>(visibilityKey, false) === true);
+    const storedTax = readStorageJson<number>("rotina_income_ir_v1", 22.5);
+    if ([22.5, 20, 17.5, 15].includes(storedTax)) setTaxRate(storedTax);
     if (!isPlan(stored)) {
       const previous = readStorageJson<{ balance?: number; targetBalance?: number }>("rotina_million_plan_v2",
         readStorageJson<{ balance?: number }>("rotina_million_plan_v1", {}));
@@ -121,13 +124,13 @@ export default function MillionPlan() {
       return;
     }
     const totals = investmentTotals(snapshot.investments);
-    if (totals.displayed === null || totals.displayed < 0) {
+    if (totals.net === null || totals.net < 0) {
       setInvestments([]);
       setBankBalance(null);
       return;
     }
     setInvestments(snapshot.investments);
-    setBankBalance({ amount: totals.displayed, date: snapshot.updatedAt ?? snapshot.fetchedAt, basis: totals.basis });
+    setBankBalance({ amount: totals.net, date: snapshot.updatedAt ?? snapshot.fetchedAt, basis: "líquido" });
   }, []);
 
   const currentBalance = bankBalance?.amount ?? plan.balance;
@@ -135,21 +138,28 @@ export default function MillionPlan() {
   const currentAge = ageOnDate(plan.birthDate, today);
   const remainingGoal = Math.max(0, plan.targetBalance - currentBalance);
   const monthlyContribution = plan.monthlyContribution;
-  const estimatedMonthlyReturn = currentBalance * Math.expm1(Math.log1p(rate / 100) / 12);
+  const netRates = netReturnRates(rate, taxRate);
+  const estimatedMonthlyReturn = currentBalance * netRates.monthly;
   const estimatedMonthlyGrowth = monthlyContribution + estimatedMonthlyReturn;
-  const projection = projectDatedWealth(currentBalance, monthlyContribution, plan.targetBalance, rate, today, plan.startDate);
+  const projection = projectDatedWealth(currentBalance, monthlyContribution, plan.targetBalance, netRates.annual, today, plan.startDate);
   const targetDate = projection.targetDate;
   const displayedRows = projection.points.filter((_, index, all) => index === 0 || index % 12 === 0 || index === all.length - 1)
-    .map((point) => ({ ...point, age: ageOnDate(plan.birthDate, point.date) }));
+    .map((point) => ({ ...point, age: ageOnDate(plan.birthDate, point.date), monthlyIncome: point.balance * netRates.monthly }));
   const dateLabel = (date: string) => date.split("-").reverse().join("/");
   const showMoney = (value: number) => visible ? money.format(value) : "••••••";
+
+  function updateTax(next: number) {
+    setTaxRate(next);
+    try { localStorage.setItem("rotina_income_ir_v1", JSON.stringify(next)); }
+    catch { setMessage("Não foi possível salvar a alíquota neste navegador."); }
+  }
 
   if (!ready) return null;
 
   return (
     <section className="financePanel millionPlan" aria-labelledby="million-plan-title">
       <div className="financeHeading">
-        <div><p className="eyebrow">patrimônio e metas</p><h2 id="million-plan-title">Plano patrimonial</h2></div>
+        <div><p className="eyebrow">patrimônio e metas</p><h2 id="million-plan-title">Plano patrimonial líquido</h2></div>
         <button type="button" aria-pressed={visible} onClick={() => {
           const next = !visible;
           setVisible(next);
@@ -176,12 +186,12 @@ export default function MillionPlan() {
       <div className="planMonthlyComposition" aria-label="Composição do crescimento mensal estimado">
         <div><span>Seu aporte mensal</span><strong>{showMoney(monthlyContribution)}</strong><small>Dinheiro novo, a partir de {dateLabel(plan.startDate)}</small></div>
         <span className="planCompositionSymbol" aria-hidden>+</span>
-        <div><span>Rendimento bruto mensal estimado</span><strong>{showMoney(estimatedMonthlyReturn)}</strong><small>Calculado sobre o patrimônio atual</small></div>
+        <div><span>Rendimento líquido mensal estimado</span><strong>{showMoney(estimatedMonthlyReturn)}</strong><small>Calculado sobre o patrimônio atual</small></div>
         <span className="planCompositionSymbol" aria-hidden>=</span>
         <div className="planCompositionTotal"><span>Crescimento mensal estimado</span><strong>{showMoney(estimatedMonthlyGrowth)}</strong><small>Aporte + rendimentos reinvestidos</small></div>
-        <p>A projeção abaixo já reinveste os rendimentos e soma seu aporte nas datas planejadas. O total acima é uma referência mensal com o saldo e a taxa atuais, válida após o início dos aportes; varia com o patrimônio e não é um aporte adicional. Valores brutos, antes de impostos e taxas.</p>
+        <p>A projeção abaixo já reinveste os rendimentos e soma seu aporte nas datas planejadas. O total acima é uma referência mensal com o saldo e a taxa atuais, válida após o início dos aportes; varia com o patrimônio e não é um aporte adicional. Valores líquidos simulados com IR hipotético de {taxRate.toLocaleString("pt-BR")}%, sem IOF, taxas ou inflação.</p>
       </div>
-      <InvestmentBoxes investments={investments} visible={visible} selic={marketRate} cdiDaily={cdi.rate} cdiDate={cdi.date} cdiFallback={cdiStale} refreshing={ratesLoading} feedback={rateFeedback} onRefresh={() => setRateRefresh((value) => value + 1)} />
+      <InvestmentBoxes taxRate={taxRate} onTaxRateChange={updateTax} investments={investments} visible={visible} selic={marketRate} cdiDaily={cdi.rate} cdiDate={cdi.date} cdiFallback={cdiStale} refreshing={ratesLoading} feedback={rateFeedback} onRefresh={() => setRateRefresh((value) => value + 1)} />
       {visible && <div className="millionOverallProgress">
         <div><span>Progresso até sua meta</span><strong>{Math.min(100, currentBalance / plan.targetBalance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</strong></div>
         <progress aria-label="Progresso real até sua meta" max={plan.targetBalance} value={Math.min(plan.targetBalance, currentBalance)} />
@@ -191,8 +201,9 @@ export default function MillionPlan() {
         Você tem {currentAge} anos. {remainingGoal === 0 ? "Sua meta já foi alcançada." : targetDate
           ? `Com aportes de ${money.format(monthlyContribution)} a partir de ${dateLabel(plan.startDate)}, a meta de ${money.format(plan.targetBalance)} é projetada para ${dateLabel(targetDate)}, aos ${ageOnDate(plan.birthDate, targetDate)} anos.`
           : "A meta não foi alcançada nos 120 anos simulados. Experimente aumentar o aporte."}
-        {" "}Juros compostos proporcionais aos dias corridos (base 365,25), rendimentos reinvestidos e aportes nas datas planejadas. Valores brutos e nominais, sem descontar impostos, taxas ou inflação.
+        {" "}Juros compostos proporcionais aos dias corridos (base 365,25), rendimentos reinvestidos e aportes nas datas planejadas. Projeção líquida estimada: saldo líquido informado pelo banco e desconto simplificado de IR de {taxRate.toLocaleString("pt-BR")}% sobre os juros mensais reinvestidos. Não desconta IOF, taxas ou inflação e não reproduz a tributação de cada aplicação no resgate.
       </p>}
+      {!bankBalance && <p className="financeHint">Saldo líquido bancário indisponível. A projeção usa o patrimônio manual de referência de {showMoney(plan.balance)}; confirme o valor líquido em Personalizar plano.</p>}
       <p className="financeHint">Seu patrimônio atual continua rendendo antes do primeiro aporte. A data de início é a data do primeiro aporte planejado; os seguintes ocorrem no mesmo dia de cada mês. Datas passadas não recriam aportes já feitos. O patrimônio é atualizado pela consulta bancária. O prazo é recalculado quando você altera o aporte, a meta ou o patrimônio muda.</p>
       {visible && <div className="financePanel">
         <h3>Sua estratégia de aportes</h3>
@@ -207,35 +218,25 @@ export default function MillionPlan() {
         {portfolio.details.length > 0 && <details><summary>Taxas dos investimentos recebidas do banco</summary><ul>{portfolio.details.map((item) => <li key={item.id}>{item.name} · {item.label}</li>)}</ul></details>}
         <a href={benchmarkSource} target="_blank" rel="noreferrer">Fonte da taxa · Banco Central</a>
         <h4>Comparação de cenários</h4>
-        <p className="financeHint">As taxas de 8% e 10% são hipóteses para comparar prazos. Todos os cenários são brutos, sem inflação e sem garantia de retorno.</p>
+        <p className="financeHint">As taxas de 8% e 10% são hipóteses para comparar prazos. As taxas abaixo são brutas; os prazos são recalculados após aplicar o IR hipotético selecionado. Sem IOF, taxas ou inflação e sem garantia de retorno.</p>
         <ul>{Array.from(new Set([8, 10, rate])).map((rate) => {
-          const result = projectDatedWealth(currentBalance, monthlyContribution, plan.targetBalance, rate, today, plan.startDate);
+          const result = projectDatedWealth(currentBalance, monthlyContribution, plan.targetBalance, netReturnRates(rate, taxRate).annual, today, plan.startDate);
           return <li key={rate}>{rate.toLocaleString("pt-BR")}% ao ano · {result.targetDate === null ? "Meta fora do horizonte simulado" : `${dateLabel(result.targetDate)} · ${ageOnDate(plan.birthDate, result.targetDate)} anos`}</li>;
         })}</ul>
       </div>}
-      {visible && (
-        <div className="financeTable millionProjection">
-          <table>
-            <thead><tr><th>Data e idade</th><th>Aporte mensal do período</th><th>Patrimônio projetado</th><th>Progresso real do nível</th></tr></thead>
-            <tbody>{displayedRows.map((row, index) => {
-              const pct = row.balance > 0 ? Math.min(100, currentBalance / row.balance * 100) : 100;
-              const remaining = Math.max(0, row.balance - currentBalance);
-              return (
-                <tr className={index === 0 ? "millionCurrent" : remaining === 0 ? "millionReached" : ""} key={index}>
-                  <th scope="row"><span className="millionAge">{row.age}</span> anos <small>· {dateLabel(row.date)}</small></th>
-                  <td>{money.format(row.contribution)}</td>
-                  <td><strong className="millionTarget">{money.format(row.balance)}</strong></td>
-                  <td><div className="millionWealth">
-                    <span className="millionLevelLabel"><strong>{pct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</strong>
-                      <small>{remaining === 0 ? "Alcançado" : `Faltam ${money.format(remaining)}`}</small></span>
-                    <progress aria-label={`Progresso real do nível de ${row.age} anos`} max={100} value={pct} />
-                  </div></td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
-        </div>
-      )}
+      {visible && <section className="netProjectionSection" aria-labelledby="net-projection-title">
+        <h3 id="net-projection-title">Projeção patrimonial líquida</h3>
+        <p className="financeHint">Aporte de {money.format(monthlyContribution)} por mês e reinvestimento dos rendimentos líquidos estimados. IR hipotético: {taxRate.toLocaleString("pt-BR")}%.</p>
+        <div className="financeTable millionProjection netProjectionTable"><table>
+          <thead><tr><th>Idade</th><th>Patrimônio líquido aproximado</th><th>Rendimento líquido mensal estimado</th></tr></thead>
+          <tbody>{displayedRows.map((row, index) => <tr className={index === 0 ? "millionCurrent" : ""} key={row.date}>
+            <th scope="row"><span className="millionAge">{row.age}</span> anos <small>· {dateLabel(row.date)}</small></th>
+            <td><strong className="millionTarget">{money.format(row.balance)}</strong></td>
+            <td><strong className="netProjectionIncome">{money.format(row.monthlyIncome)}</strong><small> / mês</small></td>
+          </tr>)}</tbody>
+        </table></div>
+        <p className="financeHint">O rendimento de cada linha considera o patrimônio projetado naquela data, não inclui o aporte e permanece reinvestido na simulação. Os valores dependem das taxas futuras e da tributação real.</p>
+      </section>}
       {visible && <details className="millionSettings">
         <summary>Personalizar plano</summary>
         <div className="financeFields">
@@ -247,13 +248,17 @@ export default function MillionPlan() {
             const startDate = event.currentTarget.value;
             if (validPlanDate(startDate) && startDate >= plan.birthDate) save({ ...plan, startDate });
           }} /></label>
-          <label>Quero ter (R$)<EditableAmount min={0.01} max={1e12} value={plan.targetBalance}
+          <label>IR hipotético sobre rendimentos<select value={taxRate} onChange={(event) => updateTax(Number(event.target.value))}>
+            {[22.5, 20, 17.5, 15].map((value) => <option key={value} value={value}>{value.toLocaleString("pt-BR")}%</option>)}
+          </select></label>
+          {!bankBalance && <label>Patrimônio líquido manual (R$)<EditableAmount value={plan.balance} onChange={(balance) => save({ ...plan, balance })} /></label>}
+          <label>Quero ter líquido (R$)<EditableAmount min={0.01} max={1e12} value={plan.targetBalance}
             onChange={(targetBalance) => save({ ...plan, targetBalance })} /></label>
           <label>Quanto posso investir por mês (R$)<EditableAmount max={1e9} value={plan.monthlyContribution}
             onChange={(monthlyContribution) => save({ ...plan, monthlyContribution })} /></label>
         </div>
       </details>}
-      <BankPanel visible={visible} onSnapshot={updateBankBalance} onUseInvestmentBalance={(balance) => save({ ...plan, balance })}
+      <BankPanel visible={visible} onSnapshot={updateBankBalance}
         onImportRequested={(snapshot) => router.push("/controle-financeiro?importar=" + encodeURIComponent(snapshot.month))} />
       <Link className="millionFinanceLink" href="/controle-financeiro">Abrir controle financeiro <span aria-hidden>→</span></Link>
       {message && <p role="status">{message}</p>}

@@ -61,3 +61,12 @@ export function projectDatedWealth(balance: number, contribution: number, goal: 
   }
   return { targetDate: null, points };
 }
+
+// Simplified net reinvestment scenario: the selected hypothetical IR is deducted
+// from each month's interest, never from principal or new contributions.
+// This does not model each lot's actual withholding at redemption.
+export function netReturnRates(grossAnnualRate: number, incomeTaxPercent: number) {
+  const grossMonthly = Math.expm1(Math.log1p(grossAnnualRate / 100) / 12);
+  const netMonthly = grossMonthly * (1 - incomeTaxPercent / 100);
+  return { monthly: netMonthly, annual: Math.expm1(12 * Math.log1p(netMonthly)) * 100 };
+}

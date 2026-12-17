@@ -1398,3 +1398,10 @@
 .bankWealthCard dt { color: #a1aec2; }
 .bankWealthCard dd { margin: 0; font-variant-numeric: tabular-nums; }
 @media (max-width: 650px) { .bankWealthGrid { grid-template-columns: 1fr; } .bankWealthCard { padding: 20px; } }
+
+.netProjectionSection { margin: 28px 0; }
+.netProjectionSection h3 { font-size: 20px; margin: 0 0 10px; }
+.netProjectionTable table { min-width: 590px; }
+.netProjectionIncome { color: #b5f4da; font-variant-numeric: tabular-nums; }
+.netProjectionTable small { color: #9ca9bd; font-size: 11px; font-weight: 400; }
+.netProjectionTable td, .netProjectionTable th { padding: 16px 18px; }

@@ -45,3 +45,26 @@ test("can reach the goal from interest before the first deposit", () => {
   assert.ok(result.targetDate! < "2027-12-07");
   assert.equal(result.points.at(-1)!.contribution, 0);
 });
+
+import { netReturnRates } from "../lib/wealth-projection.ts";
+test("net scenario taxes only interest and uses an equivalent effective annual rate", () => {
+  const rates = netReturnRates(12, 22.5);
+  const grossMonthly = Math.pow(1.12, 1 / 12) - 1;
+  assert.ok(Math.abs(rates.monthly - grossMonthly * 0.775) < 1e-12);
+  assert.ok(Math.abs(Math.pow(1 + rates.annual / 100, 1 / 12) - 1 - rates.monthly) < 1e-12);
+  assert.ok(rates.annual < 12);
+  const result = projectDatedWealth(1000, 750, 10000, rates.annual, "2027-01-01", "2027-02-01", 1);
+  const expected = 1000 * Math.pow(1 + rates.annual / 100, 31 / 365.25) + 750;
+  assert.ok(Math.abs(result.points[1].balance - expected) < 1e-8);
+  assert.ok(result.points[1].balance >= 1750);
+});
+test("net tax changes income and goal date without taxing contributions or initial principal", () => {
+  assert.equal(netReturnRates(0, 22.5).monthly, 0);
+  assert.ok(Math.abs(netReturnRates(12, 0).annual - 12) < 1e-10);
+  const net = projectDatedWealth(34000, 750, 100000, netReturnRates(12, 22.5).annual, "2027-01-01", "2027-02-01");
+  const gross = projectDatedWealth(34000, 750, 100000, 12, "2027-01-01", "2027-02-01");
+  assert.equal(net.points[0].balance, 34000);
+  assert.ok(net.targetDate! > gross.targetDate!);
+  const noYield = projectDatedWealth(1000, 750, 1750, netReturnRates(0, 22.5).annual, "2027-01-01", "2027-02-01");
+  assert.equal(noYield.points[1].balance, 1750);
+});
