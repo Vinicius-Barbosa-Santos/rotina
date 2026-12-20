@@ -226,9 +226,7 @@ export default function MillionPlan() {
           return <li key={rate}>{rate.toLocaleString("pt-BR")}% ao ano · {result.targetDate === null ? "Meta fora do horizonte simulado" : `${dateLabel(result.targetDate)} · ${ageOnDate(plan.birthDate, result.targetDate)} anos`}</li>;
         })}</ul>
       </div>}
-      <FinancialTrajectory balance={currentBalance} contribution={monthlyContribution} monthlyIncome={estimatedMonthlyReturn}
-        annualNetRate={netRates.annual} goalAge={plan.targetAge} goal={plan.targetBalance} birthDate={plan.birthDate} today={today}
-        startDate={plan.startDate} visible={visible} bankBacked={Boolean(bankBalance)} />
+      <FinancialTrajectory balance={currentBalance} visible={visible} bankBacked={Boolean(bankBalance)} />
       {visible && <section className="netProjectionSection" aria-labelledby="net-projection-title">
         <h3 id="net-projection-title">Projeção patrimonial líquida</h3>
         <p className="financeHint">Aporte de {money.format(monthlyContribution)} por mês e reinvestimento dos rendimentos líquidos estimados. IR hipotético: {taxRate.toLocaleString("pt-BR")}%.</p>
