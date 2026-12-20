@@ -1443,3 +1443,8 @@
 .trajectoryAssessment h4 { margin: 14px 0 10px; font-size: 16px; color: var(--assessment-text); }
 .trajectoryAssessment p, .trajectoryAssessment li { font-size: 12px; line-height: 1.8; color: #d0cbd1; }
 .trajectoryAssessment summary { cursor: pointer; font-size: 12px; color: var(--assessment-text); }
+.trajectoryPersonalGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.trajectoryPersonalGrid .trajectoryAssessment { margin: 0; min-width: 0; }
+.personalTrajectory .trajectoryReading label { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0; font-size: 13px; }
+.personalTrajectory .trajectoryReading input[type="number"] { max-width: 220px; }
+@media (max-width: 700px) { .trajectoryPersonalGrid { grid-template-columns: 1fr; } }
