@@ -15,6 +15,7 @@ import type { BankSnapshot } from "@/lib/bank-types";
 import BankPanel from "./BankPanel";
 import InvestmentBoxes from "./InvestmentBoxes";
 import EditableAmount from "./EditableAmount";
+import FinancialTrajectory from "./FinancialTrajectory";
 import { readStorageJson } from "@/lib/storage";
 
 type Plan = { birthDate: string; startDate: string; monthlyContribution: number; targetBalance: number; balance: number };
@@ -224,6 +225,9 @@ export default function MillionPlan() {
           return <li key={rate}>{rate.toLocaleString("pt-BR")}% ao ano · {result.targetDate === null ? "Meta fora do horizonte simulado" : `${dateLabel(result.targetDate)} · ${ageOnDate(plan.birthDate, result.targetDate)} anos`}</li>;
         })}</ul>
       </div>}
+      <FinancialTrajectory balance={currentBalance} contribution={monthlyContribution} monthlyIncome={estimatedMonthlyReturn}
+        annualNetRate={netRates.annual} goal={plan.targetBalance} birthDate={plan.birthDate} today={today}
+        startDate={plan.startDate} visible={visible} bankBacked={Boolean(bankBalance)} />
       {visible && <section className="netProjectionSection" aria-labelledby="net-projection-title">
         <h3 id="net-projection-title">Projeção patrimonial líquida</h3>
         <p className="financeHint">Aporte de {money.format(monthlyContribution)} por mês e reinvestimento dos rendimentos líquidos estimados. IR hipotético: {taxRate.toLocaleString("pt-BR")}%.</p>
