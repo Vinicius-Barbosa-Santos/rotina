@@ -70,3 +70,18 @@ export function netReturnRates(grossAnnualRate: number, incomeTaxPercent: number
   const netMonthly = grossMonthly * (1 - incomeTaxPercent / 100);
   return { monthly: netMonthly, annual: Math.expm1(12 * Math.log1p(netMonthly)) * 100 };
 }
+
+export function balanceOnDate(balance: number, contribution: number, annualRate: number, today: string, start: string, target: string) {
+  if (target <= today) return balance;
+  const logRate = Math.log1p(annualRate / 100);
+  const grow = (amount: number, from: string, to: string) => amount * Math.exp(logRate * (Date.parse(to) - Date.parse(from)) / 86400000 / 365.25);
+  let previous = today, offset = 0, next = start;
+  while (next < today) { offset++; next = addCalendarMonths(start, offset); }
+  while (next <= target) {
+    balance = grow(balance, previous, next) + contribution;
+    previous = next;
+    offset++;
+    next = addCalendarMonths(start, offset);
+  }
+  return grow(balance, previous, target);
+}

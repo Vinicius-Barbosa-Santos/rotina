@@ -1433,3 +1433,13 @@
 .trajectoryReading p { margin-top: 12px; }
 .trajectoryEncouragement { margin: 20px 0 0; color: #d7c8ef; font-size: 13px; line-height: 1.8; }
 @media (max-width: 700px) { .trajectoryEvidence { grid-template-columns: 1fr; } .financialTrajectory { padding: 18px; } }
+
+.trajectoryAssessment { border: 1px solid var(--assessment-border); background: var(--assessment-bg); border-radius: 15px; padding: 20px; margin: 18px 0; }
+.trajectoryAssessment-good { --assessment-border: #36785c; --assessment-bg: #172e25; --assessment-text: #a7f3c5; }
+.trajectoryAssessment-improve { --assessment-border: #8c7136; --assessment-bg: #302919; --assessment-text: #fde49c; }
+.trajectoryAssessment-attention { --assessment-border: #914650; --assessment-bg: #321d25; --assessment-text: #ffc0c7; }
+.trajectoryAssessment-unknown { --assessment-border: #596174; --assessment-bg: #232631; --assessment-text: #c1c9dc; }
+.trajectoryStatusBadge { display: inline-block; border: 1px solid var(--assessment-border); border-radius: 30px; padding: 6px 10px; color: var(--assessment-text); font-size: 12px; font-weight: 600; }
+.trajectoryAssessment h4 { margin: 14px 0 10px; font-size: 16px; color: var(--assessment-text); }
+.trajectoryAssessment p, .trajectoryAssessment li { font-size: 12px; line-height: 1.8; color: #d0cbd1; }
+.trajectoryAssessment summary { cursor: pointer; font-size: 12px; color: var(--assessment-text); }

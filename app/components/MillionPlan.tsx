@@ -18,14 +18,15 @@ import EditableAmount from "./EditableAmount";
 import FinancialTrajectory from "./FinancialTrajectory";
 import { readStorageJson } from "@/lib/storage";
 
-type Plan = { birthDate: string; startDate: string; monthlyContribution: number; targetBalance: number; balance: number };
+type Plan = { targetAge: number; birthDate: string; startDate: string; monthlyContribution: number; targetBalance: number; balance: number };
 const storageKey = "rotina_million_plan_v3";
 const visibilityKey = "rotina_finance_visible";
-const defaults: Plan = { birthDate: "1997-10-21", startDate: "2027-01-01", monthlyContribution: 750, targetBalance: 1000000, balance: 38500 };
+const defaults: Plan = { targetAge: 40, birthDate: "1997-10-21", startDate: "2027-01-01", monthlyContribution: 750, targetBalance: 1000000, balance: 38500 };
 function isPlan(value: unknown): value is Plan {
   if (!value || typeof value !== "object") return false;
   const plan = value as Plan;
-  return (plan.birthDate === undefined || validPlanDate(plan.birthDate))
+  return (plan.targetAge === undefined || (Number.isInteger(plan.targetAge) && plan.targetAge >= 18 && plan.targetAge <= 100))
+    && (plan.birthDate === undefined || validPlanDate(plan.birthDate))
     && (plan.startDate === undefined || validPlanDate(plan.startDate))
     && Number.isFinite(plan.monthlyContribution) && plan.monthlyContribution >= 0 && plan.monthlyContribution <= 1e9
     && Number.isFinite(plan.targetBalance) && plan.targetBalance > 0 && plan.targetBalance <= 1e12
@@ -226,7 +227,7 @@ export default function MillionPlan() {
         })}</ul>
       </div>}
       <FinancialTrajectory balance={currentBalance} contribution={monthlyContribution} monthlyIncome={estimatedMonthlyReturn}
-        annualNetRate={netRates.annual} goal={plan.targetBalance} birthDate={plan.birthDate} today={today}
+        annualNetRate={netRates.annual} goalAge={plan.targetAge} goal={plan.targetBalance} birthDate={plan.birthDate} today={today}
         startDate={plan.startDate} visible={visible} bankBacked={Boolean(bankBalance)} />
       {visible && <section className="netProjectionSection" aria-labelledby="net-projection-title">
         <h3 id="net-projection-title">Projeção patrimonial líquida</h3>
@@ -256,6 +257,9 @@ export default function MillionPlan() {
             {[22.5, 20, 17.5, 15].map((value) => <option key={value} value={value}>{value.toLocaleString("pt-BR")}%</option>)}
           </select></label>
           {!bankBalance && <label>Patrimônio líquido manual (R$)<EditableAmount value={plan.balance} onChange={(balance) => save({ ...plan, balance })} /></label>}
+          <label>Idade desejada para a meta<input type="number" min={18} max={100} step={1} value={plan.targetAge} onChange={(event) => {
+            if (event.currentTarget.value !== "" && event.currentTarget.validity.valid) save({ ...plan, targetAge: event.currentTarget.valueAsNumber });
+          }} /></label>
           <label>Quero ter líquido (R$)<EditableAmount min={0.01} max={1e12} value={plan.targetBalance}
             onChange={(targetBalance) => save({ ...plan, targetBalance })} /></label>
           <label>Quanto posso investir por mês (R$)<EditableAmount max={1e9} value={plan.monthlyContribution}

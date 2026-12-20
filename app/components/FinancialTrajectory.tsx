@@ -1,15 +1,20 @@
 "use client";
 
 import { Flag, Sprout, Target } from "lucide-react";
+import { trajectoryAssessment } from "@/lib/trajectory-assessment";
 import { money } from "@/lib/finance";
-import { ageOnDate, projectDatedWealth } from "@/lib/wealth-projection";
+import { ageOnDate, balanceOnDate, projectDatedWealth } from "@/lib/wealth-projection";
 
 type Props = {
   balance: number; contribution: number; monthlyIncome: number; annualNetRate: number;
-  goal: number; birthDate: string; today: string; startDate: string; visible: boolean; bankBacked: boolean;
+  goalAge: number; goal: number; birthDate: string; today: string; startDate: string; visible: boolean; bankBacked: boolean;
 };
-export default function FinancialTrajectory({ balance, contribution, monthlyIncome, annualNetRate, goal, birthDate, today, startDate, visible, bankBacked }: Props) {
+export default function FinancialTrajectory({ balance, contribution, monthlyIncome, annualNetRate, goalAge, goal, birthDate, today, startDate, visible, bankBacked }: Props) {
   const age = ageOnDate(birthDate, today);
+  const goalDate = `${Number(birthDate.slice(0, 4)) + goalAge}${birthDate.slice(4)}`;
+  const projectedAtDeadline = balanceOnDate(balance, contribution, annualNetRate, today, startDate, goalDate);
+  const assessment = trajectoryAssessment(projectedAtDeadline, goal);
+  const gap = Math.max(0, goal - projectedAtDeadline);
   const milestones = [...new Set([10000, 25000, 50000, 100000, goal].filter((value) => value <= goal))].sort((a, b) => a - b);
   const next = milestones.find((value) => value > balance);
   const nextProjection = next ? projectDatedWealth(balance, contribution, next, annualNetRate, today, startDate) : null;
@@ -19,6 +24,19 @@ export default function FinancialTrajectory({ balance, contribution, monthlyInco
     <header className="trajectoryHeading"><span className="trajectoryIcon"><Sprout size={22} aria-hidden /></span>
       <div><p className="eyebrow">SUA TRAJETÓRIA</p><h3 id="financial-trajectory-title">Uma base para continuar crescendo</h3></div></header>
     {!visible ? <p className="financeHint">Mostre os valores para visualizar sua análise e seus próximos marcos.</p> : <>
+      <div className={`trajectoryAssessment trajectoryAssessment-${assessment.status}`} role="status">
+        <span className="trajectoryStatusBadge">{assessment.label}</span>
+        <h4>Seu ritmo para {money.format(goal)} aos {goalAge} anos</h4>
+        <p>{goalDate <= today ? "O prazo escolhido já chegou. A avaliação compara seu saldo atual com a meta." : `No cenário atual, o patrimônio estimado em ${dateLabel(goalDate)} é ${money.format(projectedAtDeadline)}.`}</p>
+        <p>{assessment.status === "good" ? "O cenário atual alcança a meta no prazo. Isso depende de manter os aportes e das hipóteses da simulação." : `A projeção cobre ${((assessment.ratio ?? 0) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% da meta; faltariam ${money.format(gap)} no prazo. Reveja o aporte, a meta ou a idade desejada, respeitando seu orçamento.`}</p>
+        <details><summary>Critérios das cores</summary><ul>
+          <li>Verde — projeção de pelo menos 100% da meta na idade escolhida.</li>
+          <li>Amarelo — de 80% até menos de 100% da meta.</li>
+          <li>Vermelho — menos de 80% da meta.</li>
+        </ul><p>Faixas de acompanhamento escolhidas para este painel, não um padrão financeiro ou comparação com outras pessoas. Avaliam o plano para essa meta; não medem sua saúde financeira geral. Reserva, dívidas e renda não foram avaliadas.</p></details>
+        {!bankBacked && <p>Base manual: confirme o saldo usado antes de interpretar esta avaliação.</p>}
+        <p className="financeHint">Altere a idade em Personalizar plano. A referência inicial é 40 anos, conforme seu objetivo anterior.</p>
+      </div>
       <p className="trajectoryIntro">Aos <strong>{age} anos</strong>, {balance > 0
         ? <>você já tem <strong>{money.format(balance)}</strong> de patrimônio investido líquido {bankBacked ? "informado pelo banco" : "na referência manual"}. Esse é o ponto de partida do seu plano.</>
         : <>seu plano começa com a construção do patrimônio. Um aporte que caiba no orçamento é o primeiro passo para criar essa base.</>}</p>
