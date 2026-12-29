@@ -1,0 +1,214 @@
+/* Shared finishing rules come after feature styles so mobile rules stay effective. */
+body { line-height: 1.5; }
+a { text-decoration: none; }
+input, select, textarea { font: inherit; }
+img, video { max-width: 100%; }
+button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #bba6ff;
+  outline-offset: 3px;
+}
+
+/* Grid items must shrink to the viewport; wide tables scroll inside their panel. */
+.layout > *, .content > *, .financePage > *, .millionPlan > *,
+.bankPanel > *, .bankOverview > *, .automaticFinance > *,
+.financeCards > *, .financeFields > *, .incomeTotalBreakdown > *,
+.investmentBoxGrid > *, .learningHubGrid > *, .weeklyFocusCard > * {
+  min-width: 0;
+}
+.financeHeading > div, .bankPanelTitle, .brandHeader > div,
+.incomeTotal > div, .incomeHeading > div, .millionSelic > div {
+  min-width: 0;
+}
+.content, .financePage { overflow-wrap: anywhere; }
+.financeHint, .bankMessage, .incomeDisclaimer { line-height: 1.7; }
+.financeHint:empty { display: none; }
+
+.financePanel, .bankPanel, .monthlyIncome, .bankOverviewCard,
+.bankWealthCard, .cashFlowCategoryCard, .cashFlowMonthSection {
+  border-color: rgba(184, 199, 224, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+.millionPlan { gap: 20px; padding: clamp(16px, 2.2vw, 28px); }
+.millionPlan > .financeHint, .millionPlan > .millionSelic { margin-block: 0; }
+.millionPlan > .financePanel { margin: 0; }
+.millionPlan h2 { margin: 3px 0 0; font-size: clamp(21px, 2.4vw, 28px); line-height: 1.2; }
+.millionPlan > .financeCards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.millionPlan > .financeCards strong { font-size: clamp(21px, 2.1vw, 30px); }
+.millionPlan > .financeCards > .financeCard { padding: 18px; }
+.millionPlan .financeFields :is(input, select) {
+  width: 100%; min-width: 0; min-height: 44px;
+  padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px;
+  background: var(--panel-2); color: var(--text); color-scheme: dark;
+}
+.millionSelic { gap: 12px 24px; background: rgba(139, 92, 246, 0.06); }
+.millionPlan a:not(.millionFinanceLink), .financePage a:not(.financeBack) {
+  color: #c4b5fd;
+  border-radius: 6px;
+  transition: color 160ms ease, background 160ms ease;
+}
+.millionPlan a:not(.millionFinanceLink):hover, .financePage a:not(.financeBack):hover {
+  color: #e4dbff;
+  background-color: rgba(167, 139, 250, 0.1);
+}
+.millionFinanceLink { gap: 12px; }
+.bankPanelActions { margin-top: 4px; padding-top: 18px; border-top: 1px solid var(--line); }
+.bankTabs { gap: 6px; }
+.bankTabs button { min-height: 44px; }
+.bankToolbar { align-items: flex-start; gap: 12px 20px; }
+.bankToolbar > .financeHint { flex: 1 1 240px; margin: 0; align-self: center; }
+.financeTable { min-width: 0; max-width: 100%; overscroll-behavior-x: contain; }
+.financeTable :is(td, th) { line-height: 1.5; }
+.financeCard strong, .bankOverviewTotal, .bankWealthCard > strong,
+.planMonthlyComposition strong, .incomeMonthlyValue, .incomeTotal strong {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.cashFlowExpenseItems li { flex-wrap: wrap; gap: 6px 12px; }
+.cashFlowExpenseItems li > div { flex: 1 1 150px; }
+.fixedExpenseCandidate { flex-wrap: wrap; }
+.fixedExpenseCandidate > span { min-width: 0; overflow-wrap: anywhere; }
+.cashFlowCategoryCard { background: linear-gradient(150deg, #141b29, #0e1420); }
+.cashFlowCategoryRows { scrollbar-gutter: stable; }
+.bankWealthCard { background: linear-gradient(130deg, rgba(124, 91, 191, 0.14), #111a29); }
+.bankWealthNet { background: linear-gradient(130deg, rgba(42, 143, 111, 0.12), #111a29); }
+.financePage .financeActions { gap: 8px; }
+.financePage .financeActions button[aria-pressed="true"] {
+  border-color: rgba(167, 139, 250, 0.5);
+  background: rgba(139, 92, 246, 0.15); color: #e4dbff;
+}
+.sideBlock:last-child { margin-bottom: 0; }
+.meetingItem a { color: #c4b5fd; }
+.meetingItem a:hover { color: #e4dbff; }
+.routineCard, .referenceArea { scroll-margin-top: 112px; }
+
+/* The desktop sidebar reduces content width well before the mobile breakpoint. */
+@media (min-width: 921px) and (max-width: 1280px) {
+  .layout { grid-template-columns: 272px minmax(0, 1fr); }
+  .content { padding: 24px; }
+  .sidebar { padding-inline: 14px; }
+  .millionPlan > .financeCards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+  .englishProgressCard { grid-template-columns: 1fr; }
+  .englishTrack { border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; }
+  .weeklyFocusCard { grid-template-columns: 1fr; }
+  .stackProgressHeader { flex-wrap: wrap; }
+  .bankWealthGrid, .cashFlowCategories { grid-template-columns: 1fr; }
+  .planMonthlyComposition { grid-template-columns: 1fr; }
+  .planMonthlyComposition .planCompositionSymbol { text-align: center; }
+  .incomeTotalBreakdown { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 920px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .content { padding: 20px; }
+  .sidebar { position: static; height: auto; min-width: 0; }
+  .englishProgressCard { grid-template-columns: minmax(0, 1fr); }
+  .englishTrack { border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; }
+  .weeklyFocusCard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .routineCard, .referenceArea { scroll-margin-top: 100px; }
+}
+
+@media (max-width: 600px) {
+  .topbar { position: static; padding: 16px; gap: 14px; box-shadow: none; }
+  .brandHeader { gap: 12px; }
+  .brandHeader img { width: 44px; height: 44px; border-radius: 13px; }
+  .brandHeader h1 { font-size: clamp(19px, 5.5vw, 25px); }
+  .progressPill { padding: 10px 12px; }
+  .content { padding: 16px 12px 28px; }
+  .sidebar { padding: 16px 12px 28px; }
+  .dayCard { min-height: 0; padding: 18px; gap: 14px; border-radius: 18px; }
+  .dayCard h2 { font-size: clamp(26px, 8vw, 34px); }
+  .dayCardHeader { gap: 12px; }
+  .dayMode { white-space: normal; }
+  .weeklyFocusCard { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; }
+  .englishProgressCard, .stackProgressCard { padding: 16px; }
+  .stackProgressHeader { flex-direction: column; align-items: stretch; }
+  .stackProgressForm { grid-template-columns: minmax(0, 1fr) 44px; width: 100%; }
+  .stackProgressForm button { min-height: 44px; }
+  .stackPicker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stackExplorer { grid-template-columns: minmax(0, 1fr); }
+  .stackMotionStrip { justify-content: flex-start; }
+  .sectionHeader { gap: 10px; padding: 14px; }
+  .sectionHeader h2 { font-size: 16px; }
+  .sectionActions { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .meetingItem { align-items: flex-start; flex-wrap: wrap; padding: 14px; }
+  .meetingItem > div { min-width: 0; flex: 1 1 160px; overflow-wrap: anywhere; }
+  .weekendFlow { padding: 16px; border-radius: 18px; }
+  .weekendFlowGrid { grid-template-columns: minmax(0, 1fr); }
+  .routineCard, .referenceArea { scroll-margin-top: 16px; }
+
+  .financePage { width: calc(100% - 24px); gap: 16px; padding: 20px 0 32px; }
+  .financeTitle { gap: 16px; margin-bottom: 0; }
+  .financeTitle h1 { font-size: 30px; line-height: 1.15; }
+  .financePanel, .millionPlan, .bankPanel { padding: 16px; border-radius: 16px; }
+  .millionPlan { gap: 18px; margin-bottom: 20px; }
+  .millionPlan > .financeHeading { align-items: flex-start; }
+  .millionPlan > .financeHeading > button { width: 100%; justify-content: center; min-height: 44px; }
+  .millionPlan > .financeCards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .millionPlan > .financeCards > .financeCard { padding: 16px; gap: 6px; }
+  .millionPlan > .financeCards strong { font-size: 27px; }
+  .millionSelic { padding: 14px; gap: 12px; }
+  .millionSelic > div { flex: 1 1 120px; }
+  .millionSelic > div:first-child { flex-basis: 160px; }
+  .millionSelic strong { white-space: nowrap; font-size: 22px; }
+  .millionSelic p { flex-basis: 100%; margin: 0; }
+  .millionSelic a { display: inline-flex; align-items: center; min-height: 44px; }
+  .millionPlan .financeFields { grid-template-columns: minmax(0, 1fr); }
+  .millionPlan .financeFields label { min-width: 0; }
+  .planMonthlyComposition { padding: 16px; margin: 0; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  .planMonthlyComposition .planCompositionSymbol { text-align: center; font-size: 18px; }
+  .monthlyIncome { padding: 16px; border-radius: 16px; }
+  .incomeHeading { gap: 12px; margin-bottom: 16px; }
+  .incomeHeading h3 { font-size: 21px; }
+  .incomeTotal { padding: 16px; margin-bottom: 12px; }
+  .incomeTotal strong { font-size: clamp(24px, 7vw, 32px); }
+  .incomeTotalBreakdown, .bankWealthGrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .incomeTotalBreakdown { margin-bottom: 12px; }
+  .investmentBoxGrid { grid-template-columns: minmax(0, 1fr); }
+  .incomeCard { padding: 16px; }
+  .incomeCardHeading { margin-bottom: 16px; }
+  .incomeMonthlyValue { margin-bottom: 16px; }
+  .incomeSettings { padding: 12px; margin-top: 12px; }
+  .incomeSettings > summary { gap: 8px; }
+  .bankPanelTitle { gap: 10px; }
+  .bankPanelIcon { width: 36px; height: 36px; border-radius: 10px; }
+  .bankPanelTitle h2 { font-size: 18px; }
+  .bankTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: 12px; }
+  .bankTabs button { padding: 9px 4px; font-size: 12px; white-space: normal; justify-content: center; }
+  .bankToolbar { margin: 0; }
+  .bankMonthPicker { max-width: 100%; gap: 8px; padding: 10px; }
+  .bankMonthPicker label { min-width: 0; flex: 1; }
+  .bankMonthPicker select, .financePage .bankMonthPicker select { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; }
+  .bankToolbar > .financeHint { flex-basis: 100%; }
+  .bankOverviewGrid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .bankOverviewCard, .bankWealthCard { padding: 16px; border-radius: 14px; }
+  .bankOverviewTotal { font-size: 28px; }
+  .bankOverviewRow { gap: 6px 12px; font-size: 12px; }
+  .bankFilters { grid-template-columns: minmax(0, 1fr); }
+  .bankFilters label { min-width: 0; }
+  .bankPanelActions { padding-top: 14px; }
+  .bankPanelActions button, .millionFinanceLink { width: 100%; justify-content: center; white-space: normal; text-align: center; }
+  .financePage :is(input, select, button), .millionPlan button { min-height: 44px; }
+  .financePage :is(input, select), .millionPlan .financeFields :is(input, select) { font-size: 16px; }
+  .financePage .financeFields { grid-template-columns: minmax(0, 1fr); }
+  .financePage .financeActions > button { flex: 1 1 140px; width: auto; font-size: 12px; }
+  .financeActions .financeImport { max-width: 100%; }
+  .financeHeading { align-items: flex-start; }
+  .cashFlowCategoryHeader, .cashFlowCategoryRows { padding: 16px; }
+  .cashFlowCategoryRow > summary { gap: 8px; flex-wrap: wrap; }
+  .cashFlowExpenseItems li > b { margin-left: auto; }
+  .cashFlowMonthHeading, .cashFlowMonthlyTotals { padding: 16px; }
+  .cashFlowMonthNavigation { width: 100%; justify-content: space-between; gap: 8px; }
+  .cashFlowMonthNavigation h3 { font-size: 13px; }
+  .cashFlowMonthlyTotals strong { font-size: 20px; }
+  .fixedExpenseCandidate b { margin-left: 26px; }
+  .netProjectionTable table { min-width: 510px; }
+  .netProjectionTable :is(td, th) { padding: 12px; font-size: 12px; }
+  .trajectoryAssessment { padding: 16px; margin-block: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
